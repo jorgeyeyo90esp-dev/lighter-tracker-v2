@@ -941,14 +941,14 @@ function setPnl(id, val, sub) {
 }
 
 function monthPnlNow() {
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = madridMonth(Date.now());
   const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null && !isNaN(t.pnl));
   let pnl = 0;
   closes.forEach(t => {
-    if (new Date(toMs(t.ts)).toISOString().slice(0, 7) === ym) pnl += t.pnl;
+    if (madridMonth(t.ts) === ym) pnl += t.pnl;
   });
   (FUND || []).forEach(f => {
-    if (new Date(toMs(f.ts ?? f.timestamp)).toISOString().slice(0, 7) === ym) pnl += fundPayment(f);
+    if (madridMonth(f.ts ?? f.timestamp) === ym) pnl += fundPayment(f);
   });
   return pnl;
 }
@@ -963,7 +963,7 @@ function renderGoalBar() {
     return;
   }
   wrap.style.display = 'block';
-  const ym = new Date().toISOString().slice(0, 7);
+  const ym = madridMonth(Date.now());
   document.getElementById('goal-month-label').textContent = '(' + ym + ')';
   const cur = monthPnlNow();
   const pct = Math.max(0, Math.min(100, (cur / goal) * 100));
@@ -1105,8 +1105,16 @@ function buildPeriodMap(closes, keyFn) {
   return m;
 }
 
+// Días en hora de España (Europe/Madrid), no en UTC.
+const madridFmt = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Europe/Madrid', year: 'numeric', month: '2-digit', day: '2-digit'
+});
+function madridDay(tsMs) { return madridFmt.format(new Date(toMs(tsMs))); }
+function madridMonth(tsMs) { return madridDay(tsMs).slice(0, 7); }
+
 function weekKey(tsMs) {
-  const d = new Date(toMs(tsMs));
+  const parts = madridDay(tsMs).split('-').map(Number);
+  const d = new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
   const day = d.getUTCDay() || 7;
   d.setUTCDate(d.getUTCDate() - day + 1);
   return d.toISOString().slice(0, 10);
@@ -1320,7 +1328,7 @@ async function sharePeriod(btn) {
 
 function renderDiario() {
   const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null && !isNaN(t.pnl));
-  const dayKey = ts => new Date(toMs(ts)).toISOString().slice(0, 10);
+  const dayKey = ts => madridDay(ts);
   const dayFund = getFundMap(dayKey);
   const periodData = buildPeriodMap(closes, dayKey);
   const daysFilter = Number(document.getElementById('filter-days')?.value || 30);
@@ -1386,7 +1394,7 @@ function renderDiario() {
 // ═══════════════════════════════════════
 function renderMensual() {
   const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null);
-  const monthKey = ts => new Date(toMs(ts)).toISOString().slice(0, 7);
+  const monthKey = ts => madridMonth(ts);
   const fundMap = getFundMap(monthKey);
   const periodData = buildPeriodMap(closes, monthKey);
   const keys = [...new Set([
@@ -1544,7 +1552,7 @@ function renderDiarioActivo() {
   const daySet = new Set();
 
   closes.forEach(t => {
-    const day = new Date(t.ts).toISOString().slice(0, 10);
+    const day = madridDay(t.ts);
     if (cutoff && new Date(day).getTime() < cutoff) return;
     const sym = (t.symbol || '?').replace(/-PERP$/i, '').toUpperCase();
     if (!cell[day]) cell[day] = {};
@@ -1555,7 +1563,7 @@ function renderDiarioActivo() {
   });
 
   FUND.forEach(f => {
-    const day = new Date(f.ts).toISOString().slice(0, 10);
+    const day = madridDay(f.ts);
     if (cutoff && new Date(day).getTime() < cutoff) return;
     const sym = (f.symbol || '?').replace(/-PERP$/i, '').toUpperCase();
     if (!cell[day]) cell[day] = {};
@@ -1613,8 +1621,8 @@ function renderDiarioActivo() {
 // ═══════════════════════════════════════
 function renderCalendario() {
   const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null);
-  const dayMap = buildPeriodMap(closes, ts => new Date(ts).toISOString().slice(0, 10));
-  const fundMap = getFundMap(ts => new Date(ts).toISOString().slice(0, 10));
+  const dayMap = buildPeriodMap(closes, ts => madridDay(ts));
+  const fundMap = getFundMap(ts => madridDay(ts));
 
   // Fill month/year selects once
   const yearSel = document.getElementById('cal-year');
@@ -1851,7 +1859,7 @@ function exportCSV() {
 // ═══════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════
-document.getElementById('mov-date').value = new Date().toISOString().slice(0, 10);
+document.getElementById('mov-date').value = madridDay(Date.now());
 // Cargar respaldo local al arrancar (por si el servidor aún no responde)
 const localBoot = loadLocalMov();
 if (localBoot) MOV = localBoot;
