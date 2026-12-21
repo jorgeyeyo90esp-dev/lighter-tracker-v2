@@ -861,12 +861,14 @@ async function fetchAll() {
   }
 
   try {
-    const [rs, rt, rf, rm] = await Promise.all([
+    const [rs, rt, rf, rm, rst] = await Promise.all([
       fetch(base + sumPath, { headers: authHeaders() }),
       fetch(base + tradesPath + '?limit=50000', { headers: authHeaders() }),
       fetch(base + fundPath, { headers: authHeaders() }),
-      fetch(base + '/movimientos', { headers: authHeaders() })
+      fetch(base + '/movimientos', { headers: authHeaders() }),
+      fetch(base + '/status', { headers: authHeaders() }).catch(() => null)
     ]);
+    const statusData = rst && rst.ok ? await rst.json().catch(() => null) : null;
     if (rs.status === 401) throw new Error('clave incorrecta: revisa la clave en Config');
     S = await rs.json();
     const td = await rt.json();
@@ -892,10 +894,33 @@ async function fetchAll() {
     document.getElementById('loading-fill').style.width = '100%';
     setTimeout(() => document.getElementById('loading-bar').classList.remove('on'), 400);
 
-    document.getElementById('conn-badge').textContent = S.initial_load_done ? 'Conectado' : 'Cargando...';
-    document.getElementById('conn-badge').className = 'badge ' + (S.initial_load_done ? 'ok' : 'warn');
+    // Indicador de carga: completo, cargando o parcial (faltan semanas)
+    const progKey = currentAccount === 2 ? 'account2' : currentAccount === 3 ? 'hl' : 'account1';
+    const prog = statusData && statusData.progress ? statusData.progress[progKey] : null;
+    const badge = document.getElementById('conn-badge');
+    let loadNote = '';
+    if (prog && prog.status === 'partial') {
+      const faltan = prog.chunks_failed || (prog.failed_chunks || []).length;
+      badge.textContent = 'Parcial · faltan ' + faltan + ' sem.';
+      badge.className = 'badge warn';
+      badge.title = 'Faltan por cargar ' + faltan + ' semanas de trades. Se reintenta solo.';
+      loadNote = ' · faltan ' + faltan + ' sem. por cargar';
+    } else if (prog && prog.status === 'loading') {
+      badge.textContent = 'Cargando ' + (prog.chunks_done || 0) + '/' + (prog.chunks_total || '?');
+      badge.className = 'badge warn';
+      badge.title = 'Cargando historial de trades';
+      loadNote = ' · cargando historial';
+    } else if (!S.initial_load_done) {
+      badge.textContent = 'Cargando...';
+      badge.className = 'badge warn';
+      badge.title = '';
+    } else {
+      badge.textContent = 'Conectado';
+      badge.className = 'badge ok';
+      badge.title = 'Historial completo';
+    }
     document.getElementById('side-status').textContent =
-      (S.closed_trades || 0) + ' trades · ' + (S.win_rate || 0) + '% WR';
+      (S.closed_trades || 0) + ' trades · ' + (S.win_rate || 0) + '% WR' + loadNote;
 
     renderStats();
     renderActive();
