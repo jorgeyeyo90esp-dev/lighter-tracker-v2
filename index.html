@@ -679,6 +679,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
           <h3>Servidor</h3>
           <p>URL del backend en Render (o tu servidor).</p>
           <div class="field"><label>URL</label><input type="url" id="srv-url" placeholder="https://tu-servidor.onrender.com"></div>
+          <div class="field"><label>Clave de acceso (API key)</label><input type="password" id="srv-key" placeholder="La misma clave que API_SECRET en Render" autocomplete="off"></div>
           <div style="display:flex;gap:8px;">
             <button class="btn btn-green" onclick="saveUrl()"><i class="ti ti-plug"></i> Conectar</button>
             <button class="btn" onclick="testConn()"><i class="ti ti-wifi"></i> Probar</button>
@@ -787,11 +788,21 @@ function setTheme(t) {
 // SERVER
 // ═══════════════════════════════════════
 function getUrl() { return (localStorage.getItem('lt-url') || '').replace(/\/$/, ''); }
+function getApiKey() { return localStorage.getItem('lt-api-key') || ''; }
+function authHeaders(extra) {
+  const h = Object.assign({}, extra || {});
+  const k = getApiKey();
+  if (k) h['X-API-Key'] = k;
+  return h;
+}
 
 function saveUrl() {
   const u = document.getElementById('srv-url').value.trim().replace(/\/$/, '');
   localStorage.setItem('lt-url', u);
   document.getElementById('srv-url').value = u;
+  const k = document.getElementById('srv-key').value.trim();
+  if (k) localStorage.setItem('lt-api-key', k);
+  else localStorage.removeItem('lt-api-key');
   fetchAll();
 }
 
@@ -800,7 +811,8 @@ async function testConn() {
   const el = document.getElementById('test-res');
   el.textContent = 'Probando...';
   try {
-    const r = await fetch(u + '/status', { signal: AbortSignal.timeout(8000) });
+    const r = await fetch(u + '/status', { headers: authHeaders(), signal: AbortSignal.timeout(8000) });
+    if (r.status === 401) { el.innerHTML = '<span class="neg">✗ Clave incorrecta o falta la clave en Config</span>'; return; }
     const d = await r.json();
     el.innerHTML = '<span class="pos">✓ Conectado v' + (d.version || '?') +
       ' · A1: ' + (d.account1_ready ? 'listo' : 'cargando') +
@@ -850,11 +862,12 @@ async function fetchAll() {
 
   try {
     const [rs, rt, rf, rm] = await Promise.all([
-      fetch(base + sumPath),
-      fetch(base + tradesPath + '?limit=50000'),
-      fetch(base + fundPath),
-      fetch(base + '/movimientos')
+      fetch(base + sumPath, { headers: authHeaders() }),
+      fetch(base + tradesPath + '?limit=50000', { headers: authHeaders() }),
+      fetch(base + fundPath, { headers: authHeaders() }),
+      fetch(base + '/movimientos', { headers: authHeaders() })
     ]);
+    if (rs.status === 401) throw new Error('clave incorrecta: revisa la clave en Config');
     S = await rs.json();
     const td = await rt.json();
     T = td.trades || [];
@@ -1032,6 +1045,7 @@ function showPane(id) {
     renderMovimientos();
     document.getElementById('reserva-pct').value = getReserva();
     document.getElementById('srv-url').value = getUrl();
+    document.getElementById('srv-key').value = getApiKey();
     document.getElementById('goal-mensual').value = Number(MOV.goal_mensual || 0);
     document.getElementById('goal-enabled').value =
       (MOV.goal_enabled === true || MOV.goal_enabled === 1 || MOV.goal_enabled === '1') ? '1' : '0';
@@ -1753,7 +1767,7 @@ async function saveMovimientos() {
   try {
     await fetch(base + '/movimientos', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify(MOV)
     });
   } catch (e) {
@@ -1844,6 +1858,7 @@ if (localBoot) MOV = localBoot;
 
 if (getUrl()) {
   document.getElementById('srv-url').value = getUrl();
+  document.getElementById('srv-key').value = getApiKey();
   fetchAll();
   startIv();
 }
