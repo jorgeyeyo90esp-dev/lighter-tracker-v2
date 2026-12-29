@@ -521,7 +521,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
           </div>
         </div>
         <div class="acct-sw">
-          <button class="acct-btn active" id="acct1" onclick="switchAccount(1)">Lighter 1</button>
+          <button class="acct-btn active" id="acct1" onclick="switchAccount(1)">Lighter</button>
           <button class="acct-btn" id="acct2" onclick="switchAccount(2)">Lighter 2</button>
           <button class="acct-btn" id="acct3" onclick="switchAccount(3)">Hyperliquid</button>
         </div>
@@ -869,6 +869,21 @@ async function fetchAll() {
       fetch(base + '/status', { headers: authHeaders() }).catch(() => null)
     ]);
     const statusData = rst && rst.ok ? await rst.json().catch(() => null) : null;
+    // Cuenta única: ocultar pestañas de cuentas no configuradas
+    if (statusData && statusData.accounts_enabled) {
+      const en = statusData.accounts_enabled;
+      document.getElementById('acct2').style.display = en.account2 ? '' : 'none';
+      document.getElementById('acct3').style.display = en.hl ? '' : 'none';
+      if ((currentAccount === 2 && !en.account2) ||
+          (currentAccount === 3 && !en.hl)) currentAccount = 1;
+    }
+    // Reinicio de datos en el servidor: descartar movimientos locales
+    // de la etapa anterior para que no resuciten al sincronizar.
+    if (statusData && statusData.data_epoch &&
+        localStorage.getItem('lt-data-epoch') !== statusData.data_epoch) {
+      localStorage.removeItem('lt-movimientos');
+      localStorage.setItem('lt-data-epoch', statusData.data_epoch);
+    }
     if (rs.status === 401) throw new Error('clave incorrecta: revisa la clave en Config');
     S = await rs.json();
     const td = await rt.json();
