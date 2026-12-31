@@ -1228,6 +1228,15 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
         </div>
       </div>
 
+
+        <div class="config-card" style="margin-top:14px;">
+          <h3>Depósitos y retiros · Hyperliquid y Lighter</h3>
+          <p>Control automático de lo que entra y sale de cada DEX, con la comisión que cobra la plataforma. El gas que pagues desde tu wallet no lo ve el DEX: ese solo aparece si me pasas el hash o lo apuntas en la compra.</p>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Fecha</th><th>Sitio</th><th>Tipo</th><th>Moneda</th><th>Cantidad</th><th>Valor</th><th>Comisión</th></tr></thead>
+            <tbody id="tbody-transfers"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
+          </table></div>
+        </div>
       <!-- CONFIG -->
       <div class="pane" id="pane-config">
         <div class="config-card">
@@ -2745,6 +2754,13 @@ async function renderPatrimonio() {
     '<td>' + f.size + '</td><td>' + fmtMoney(f.price) + '</td>' +
     '<td>' + f.fee + ' ' + f.fee_token + '</td></tr>'
   ).join('') || '<tr><td colspan="6" class="empty">Sin compras spot todavía. Cuando compres BTC en Hyperliquid aparecerá aquí sola.</td></tr>';
+  document.getElementById('tbody-transfers').innerHTML = (PAT.transfers || []).map(t =>
+    '<tr><td>' + (t.ts ? new Date(t.ts).toLocaleString('es-ES') : (t.date || '—')) + '</td>' +
+    '<td>' + t.site + '</td><td>' + t.type + '</td><td>' + (t.asset || '—') + '</td>' +
+    '<td>' + (t.qty != null ? t.qty : '—') + '</td>' +
+    '<td>' + (t.value != null ? fmtMoney(t.value) : '—') + '</td>' +
+    '<td>' + (t.fee != null ? (t.fee + ' ' + (t.fee_token || '')) : '—') + '</td></tr>'
+  ).join('') || '<tr><td colspan="7" class="empty">Sin depósitos ni retiros registrados.</td></tr>';
 }
 async function savePatrimonio() {
   if (!PAT) return;
