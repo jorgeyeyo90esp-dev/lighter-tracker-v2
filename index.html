@@ -874,6 +874,61 @@ input[type="range"].glass-range { width: 100%; accent-color: #f59e0b; height: 28
 }
 .tbtn-claypro { background: linear-gradient(135deg, #2dd4bf 30%, #f59e0b); }
 
+
+/* ═══ Efecto 3D clay en todos los temas ═══ */
+[data-theme] .stat,
+[data-theme] .config-card,
+[data-theme] .tbl-wrap,
+[data-theme] .filters {
+  background: linear-gradient(150deg, var(--bg3), var(--bg2));
+  border: 1px solid var(--border2);
+  border-radius: 28px;
+  box-shadow: 0 26px 46px rgba(0,0,0,.45),
+              inset 0 2px 6px rgba(255,255,255,.14),
+              inset 0 -10px 18px rgba(0,0,0,.34);
+}
+[data-theme] .sidebar, [data-theme] .topbar {
+  background: linear-gradient(160deg, var(--bg3), var(--bg2));
+  border: 1px solid var(--border2); border-radius: 28px;
+  box-shadow: 0 26px 46px rgba(0,0,0,.45),
+              inset 0 2px 6px rgba(255,255,255,.14),
+              inset 0 -10px 18px rgba(0,0,0,.34);
+}
+[data-theme] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; }
+[data-theme] .topbar { margin: 12px 16px 0; }
+[data-theme] .side-btn { border-radius: 99px; }
+[data-theme] .btn:not(.btn-green), [data-theme] .badge, [data-theme] .acct-sw {
+  background: linear-gradient(150deg, var(--bg3), var(--bg2));
+  border: 1px solid var(--border2); border-radius: 99px;
+  box-shadow: 0 14px 28px rgba(0,0,0,.38),
+              inset 0 2px 5px rgba(255,255,255,.16),
+              inset 0 -6px 12px rgba(0,0,0,.32);
+}
+[data-theme] .btn-green, [data-theme] .acct-btn.active {
+  border-radius: 99px;
+  box-shadow: 0 16px 32px rgba(0,0,0,.42),
+              inset 0 2px 5px rgba(255,255,255,.55),
+              inset 0 -6px 12px rgba(0,0,0,.35);
+}
+[data-theme] input, [data-theme] select { border-radius: 16px !important; }
+[data-theme] .mobile-nav {
+  margin: 0 14px 14px; border-radius: 99px;
+  background: linear-gradient(150deg, var(--bg3), var(--bg2));
+  border: 1px solid var(--border2);
+  box-shadow: 0 26px 46px rgba(0,0,0,.5),
+              inset 0 2px 6px rgba(255,255,255,.14),
+              inset 0 -8px 16px rgba(0,0,0,.34);
+}
+/* La equity dorada de oro y claypro manda sobre el efecto genérico */
+[data-theme="oro"] #stats-grid .stat:nth-child(8),
+[data-theme="claypro"] #stats-grid .stat:nth-child(8) {
+  background: linear-gradient(150deg, #fde68a, #f59e0b 55%, #d97706);
+  border: 1px solid rgba(255,255,255,.5); border-radius: 28px;
+  box-shadow: 0 30px 52px rgba(217,119,6,.42),
+              inset 0 2px 7px rgba(255,255,255,.75),
+              inset 0 -12px 20px rgba(146,64,14,.5);
+}
+
 </style>
 </head>
 <body>
