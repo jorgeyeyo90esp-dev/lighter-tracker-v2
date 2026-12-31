@@ -791,6 +791,89 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 }
 input[type="range"].glass-range { width: 100%; accent-color: #f59e0b; height: 28px; }
 
+
+/* ═══ Clay profesional: volumen serio, bordes simétricos ═══ */
+[data-theme="claypro"] {
+  --bg: #060f18; --bg2: rgba(11,37,54,.9); --bg3: rgba(18,56,76,.92);
+  --text: #e6f4f8; --text2: #a8c8d4; --text3: #7fa8b8;
+  --border: rgba(94,234,212,.16); --border2: rgba(94,234,212,.34);
+  --green: #4ade80; --red: #f87171; --amber: #f59e0b; --blue: #2dd4bf;
+  --gbg: rgba(74,222,128,.14); --rbg: rgba(248,113,113,.14);
+  --card: rgba(14,46,66,.85);
+  --shadow: 0 26px 46px rgba(0,0,0,.55), inset 0 2px 6px rgba(255,255,255,.14), inset 0 -10px 18px rgba(0,0,0,.42);
+  --accent: #f59e0b; --glow: 0 0 28px rgba(245,158,11,.3); --blur: blur(0px);
+}
+[data-theme="claypro"] body {
+  background:
+    radial-gradient(900px 340px at 88% -10%, rgba(245,158,11,.30), transparent 60%),
+    radial-gradient(760px 400px at 0% 112%, rgba(13,148,136,.28), transparent 60%),
+    linear-gradient(160deg, #0a2030, #060f18 68%);
+  background-attachment: fixed;
+}
+[data-theme="claypro"] .stat,
+[data-theme="claypro"] .config-card,
+[data-theme="claypro"] .tbl-wrap,
+[data-theme="claypro"] .filters {
+  background: linear-gradient(150deg, #12384c, #0b2536);
+  border: 1px solid rgba(94,234,212,.20);
+  border-radius: 28px; box-shadow: var(--shadow);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-theme="claypro"] .sidebar, [data-theme="claypro"] .topbar {
+  background: linear-gradient(160deg, rgba(18,56,76,.88), rgba(8,28,42,.92));
+  border: 1px solid rgba(94,234,212,.20); border-radius: 28px;
+  box-shadow: var(--shadow); backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+[data-theme="claypro"] .sidebar { margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; }
+[data-theme="claypro"] .topbar { margin: 12px 16px 0; }
+[data-theme="claypro"] .stat-label, [data-theme="claypro"] th { color: rgba(230,244,248,.72); letter-spacing: .1em; text-transform: uppercase; }
+[data-theme="claypro"] #stats-grid .stat:nth-child(8) {
+  background: linear-gradient(150deg, #fde68a, #f59e0b 55%, #d97706);
+  border: 1px solid rgba(255,255,255,.5); color: #3a2403; border-radius: 28px;
+  box-shadow: 0 30px 52px rgba(217,119,6,.42), inset 0 2px 7px rgba(255,255,255,.75), inset 0 -12px 20px rgba(146,64,14,.5);
+}
+[data-theme="claypro"] #stats-grid .stat:nth-child(8) .stat-label { color: rgba(58,36,3,.72); }
+[data-theme="claypro"] #stats-grid .stat:nth-child(8) .stat-val { color: #3a2403 !important; font-size: 36px; }
+[data-theme="claypro"] #stats-grid .stat:nth-child(8) .stat-sub { color: rgba(58,36,3,.78); }
+[data-theme="claypro"] #stats-grid .stat:nth-child(10) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+[data-theme="claypro"] #s-wr {
+  width: 76px; height: 76px; border-radius: 50%; font-size: 17px;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle, #0b2536 57%, transparent 58%),
+              conic-gradient(#f59e0b calc(var(--wr, 0) * 1%), rgba(255,255,255,.10) 0);
+  box-shadow: 0 16px 32px rgba(0,0,0,.5), inset 0 2px 6px rgba(255,255,255,.2);
+  color: var(--text) !important;
+}
+[data-theme="claypro"] .side-btn { border-radius: 99px; }
+[data-theme="claypro"] .side-btn.active,
+[data-theme="claypro"] .pane-tab.active,
+[data-theme="claypro"] .btn-green,
+[data-theme="claypro"] .acct-btn.active {
+  background: linear-gradient(150deg, #fde68a, #f59e0b); color: #3a2403; border-bottom: none;
+  box-shadow: 0 16px 32px rgba(217,119,6,.45), inset 0 2px 5px rgba(255,255,255,.7), inset 0 -6px 12px rgba(146,64,14,.45);
+}
+[data-theme="claypro"] .pane-tab.active { border-radius: 99px; padding: 8px 16px; margin: 6px 2px; }
+[data-theme="claypro"] .logo-mark {
+  background: linear-gradient(150deg, #fde68a, #f59e0b); color: #3a2403; border-radius: 14px;
+  box-shadow: 0 14px 28px rgba(217,119,6,.45), inset 0 2px 5px rgba(255,255,255,.7);
+}
+[data-theme="claypro"] .btn, [data-theme="claypro"] .badge, [data-theme="claypro"] .acct-sw {
+  background: linear-gradient(150deg, #16425c, #0d2c40);
+  border: 1px solid rgba(94,234,212,.24); border-radius: 99px;
+  box-shadow: 0 14px 28px rgba(0,0,0,.45), inset 0 2px 5px rgba(255,255,255,.16), inset 0 -6px 12px rgba(0,0,0,.4);
+}
+[data-theme="claypro"] input, [data-theme="claypro"] select {
+  background: rgba(0,0,0,.30) !important; border: 1px solid rgba(94,234,212,.28) !important;
+  border-radius: 16px !important; color: var(--text);
+}
+[data-theme="claypro"] .mobile-nav {
+  margin: 0 14px 14px; border-radius: 99px;
+  background: linear-gradient(150deg, #12384c, #0b2536);
+  border: 1px solid rgba(94,234,212,.24);
+  box-shadow: 0 26px 46px rgba(0,0,0,.55), inset 0 2px 6px rgba(255,255,255,.14);
+}
+.tbtn-claypro { background: linear-gradient(135deg, #2dd4bf 30%, #f59e0b); }
+
 </style>
 </head>
 <body>
@@ -841,6 +924,7 @@ input[type="range"].glass-range { width: 100%; accent-color: #f59e0b; height: 28
           <div class="tbtn tbtn-blue" onclick="setTheme('blue')" title="Azul"></div>
           <div class="tbtn tbtn-terminal" onclick="setTheme('terminal')" title="Terminal"></div>
           <div class="tbtn tbtn-oro" onclick="setTheme('oro')" title="Oro líquido"></div>
+          <div class="tbtn tbtn-claypro" onclick="setTheme('claypro')" title="Clay profesional"></div>
         </div>
         <button class="btn" onclick="fetchAll()"><i class="ti ti-refresh"></i> Actualizar</button>
         <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> CSV</button>
@@ -1126,19 +1210,19 @@ function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('lt-theme', t);
   document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
-  const map = { dark: 0, light: 1, green: 2, blue: 3, terminal: 4, oro: 5 };
+  const map = { dark: 0, light: 1, green: 2, blue: 3, terminal: 4, oro: 5, claypro: 6 };
   const btns = document.querySelectorAll('.tbtn');
   if (btns[map[t]]) btns[map[t]].classList.add('active');
 }
 (function() {
   // Skin Oro líquido elegida por Jorge el 2026-12-31: se aplica una vez
   // aunque tuviera otro tema guardado; luego manda su elección.
-  if (!localStorage.getItem('lt-skin-oro')) {
-    localStorage.setItem('lt-skin-oro', '1');
-    setTheme('oro');
+  if (!localStorage.getItem('lt-skin-claypro')) {
+    localStorage.setItem('lt-skin-claypro', '1');
+    setTheme('claypro');
     return;
   }
-  const t = localStorage.getItem('lt-theme') || 'oro';
+  const t = localStorage.getItem('lt-theme') || 'claypro';
   setTheme(t);
 })();
 
