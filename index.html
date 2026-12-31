@@ -697,14 +697,27 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
                 <option value="withdraw">Retiro</option>
               </select>
             </div>
-            <div class="field"><label>Importe (USDC)</label><input type="number" id="mov-amount" placeholder="0.00" min="0" step="0.01"></div>
+            <div class="field"><label>Moneda</label>
+              <select id="mov-moneda" onchange="movMonedaChange()">
+                <option value="USDC">USDC</option>
+                <option value="USDT">USDT</option>
+                <option value="BTC">BTC</option>
+                <option value="ETH">ETH</option>
+                <option value="SOL">SOL</option>
+                <option value="HYPE">HYPE</option>
+                <option value="OTRA">Otra…</option>
+              </select>
+            </div>
+            <div class="field" id="mov-otra-wrap" style="display:none;"><label>¿Cuál?</label><input type="text" id="mov-otra" placeholder="LINK" maxlength="12" style="text-transform:uppercase;"></div>
+            <div class="field"><label>Cantidad</label><input type="number" id="mov-amount" placeholder="0.00" min="0" step="any"></div>
+            <div class="field" id="mov-precio-wrap" style="display:none;"><label>Precio USD al depositar</label><input type="number" id="mov-precio" placeholder="0.00" min="0" step="any"></div>
             <div class="field"><label>Fecha</label><input type="date" id="mov-date"></div>
             <div><button class="btn btn-green" onclick="addMovimiento()"><i class="ti ti-plus"></i> Añadir</button></div>
           </div>
           <div class="tbl-wrap" style="margin-top:12px;">
             <table>
-              <thead><tr><th>Fecha</th><th>Tipo</th><th>Importe</th><th>Acumulado</th><th></th></tr></thead>
-              <tbody id="tbody-movimientos"><tr><td colspan="5" class="empty">Sin movimientos.</td></tr></tbody>
+              <thead><tr><th>Fecha</th><th>Tipo</th><th>Moneda</th><th>Cantidad</th><th>Valor USD</th><th>Acumulado</th><th></th></tr></thead>
+              <tbody id="tbody-movimientos"><tr><td colspan="7" class="empty">Sin movimientos.</td></tr></tbody>
             </table>
           </div>
           <div class="summary-bar">
@@ -1766,13 +1779,16 @@ function renderMovimientos() {
   const list = (MOV[key] || []).slice().sort((a, b) => a.date.localeCompare(b.date));
   let acc = 0, dep = 0, ret = 0;
   if (!list.length) {
-    document.getElementById('tbody-movimientos').innerHTML = '<tr><td colspan="5" class="empty">Sin movimientos.</td></tr>';
+    document.getElementById('tbody-movimientos').innerHTML = '<tr><td colspan="7" class="empty">Sin movimientos.</td></tr>';
   } else {
     document.getElementById('tbody-movimientos').innerHTML = list.map((m, i) => {
       if (m.tipo === 'deposit') { acc += Number(m.amount); dep += Number(m.amount); }
       else { acc -= Number(m.amount); ret += Number(m.amount); }
+      const moneda = m.moneda || 'USDC';
+      const cantidad = m.cantidad != null ? Number(m.cantidad) : Number(m.amount);
       return '<tr><td>' + m.date + '</td><td>' + (m.tipo === 'deposit' ? 'Depósito' : 'Retiro') + '</td>'
-        + '<td class="' + (m.tipo === 'deposit' ? 'pos' : 'neg') + '">' + (m.tipo === 'deposit' ? '+' : '-') + Number(m.amount).toFixed(2) + '</td>'
+        + '<td>' + moneda + '</td><td>' + cantidad.toLocaleString('es-ES', {maximumFractionDigits: 8}) + '</td>'
+        + '<td class="' + (m.tipo === 'deposit' ? 'pos' : 'neg') + '">' + (m.tipo === 'deposit' ? '+' : '-') + Number(m.amount).toFixed(2) + ' $</td>'
         + '<td>' + acc.toFixed(2) + '</td>'
         + '<td><button class="btn" style="padding:3px 8px;" onclick="delMovimiento(' + i + ')"><i class="ti ti-trash"></i></button></td></tr>';
     }).join('');
@@ -1782,16 +1798,31 @@ function renderMovimientos() {
   document.getElementById('cap-net').textContent = (dep - ret).toFixed(2) + ' U';
 }
 
+function movMonedaChange() {
+  const sel = document.getElementById('mov-moneda').value;
+  document.getElementById('mov-otra-wrap').style.display = sel === 'OTRA' ? '' : 'none';
+  const esDolar = sel === 'USDC' || sel === 'USDT';
+  document.getElementById('mov-precio-wrap').style.display = esDolar ? 'none' : '';
+}
+
 async function addMovimiento() {
   const tipo = document.getElementById('mov-tipo').value;
-  const amount = Number(document.getElementById('mov-amount').value);
+  const sel = document.getElementById('mov-moneda').value;
+  const moneda = sel === 'OTRA'
+    ? document.getElementById('mov-otra').value.trim().toUpperCase() : sel;
+  const cantidad = Number(document.getElementById('mov-amount').value);
   const date = document.getElementById('mov-date').value;
-  if (!amount || !date) return alert('Completa importe y fecha');
+  const esDolar = moneda === 'USDC' || moneda === 'USDT';
+  const precio_usd = esDolar ? 1 : Number(document.getElementById('mov-precio').value);
+  if (!moneda || !cantidad || !date) return alert('Completa moneda, cantidad y fecha');
+  if (!precio_usd) return alert('Pon el precio en USD de la moneda al depositar');
+  const amount = Math.round(cantidad * precio_usd * 1000000) / 1000000;
   const key = currentAccount === 2 ? 'account2' : 'account1';
   if (!MOV[key]) MOV[key] = [];
-  MOV[key].push({ tipo, amount, date });
+  MOV[key].push({ tipo, amount, date, moneda, cantidad, precio_usd });
   await saveMovimientos();
   document.getElementById('mov-amount').value = '';
+  document.getElementById('mov-precio').value = '';
   renderMovimientos();
   renderStats();
 }
