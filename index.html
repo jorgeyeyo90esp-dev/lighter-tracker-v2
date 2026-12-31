@@ -1189,6 +1189,25 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
         <div class="config-card" style="margin-top:14px;">
           <h3>Activos y precio promedio</h3>
           <p>Las compras spot en Hyperliquid entran solas, con la comisión descontada y el promedio recalculado. Edita cantidad o coste si compras o vendes en tu wallet.</p>
+
+          <div class="row" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin:6px 0 14px;">
+            <div class="field"><label>Moneda</label>
+              <select id="compra-moneda" onchange="document.getElementById('compra-otra-wrap').style.display=this.value==='OTRA'?'':'none'">
+                <option value="BTC">BTC</option><option value="ETH">ETH</option>
+                <option value="SOL">SOL</option><option value="XRP">XRP</option>
+                <option value="USDT">USDT</option><option value="HYPE">HYPE</option>
+                <option value="OTRA">Otra…</option>
+              </select></div>
+            <div class="field" id="compra-otra-wrap" style="display:none;"><label>¿Cuál?</label>
+              <input type="text" id="compra-otra" placeholder="LINK" maxlength="12" style="text-transform:uppercase;"></div>
+            <div class="field"><label>Cantidad comprada</label>
+              <input type="number" id="compra-cantidad" placeholder="0.00000000" min="0" step="any"></div>
+            <div class="field"><label>Euros pagados</label>
+              <input type="number" id="compra-euros" placeholder="0.00" min="0" step="any"></div>
+            <div class="field"><label>Cambio EUR/USD</label>
+              <input type="number" id="compra-cambio" placeholder="1.08" min="0" step="any" style="width:110px;"></div>
+            <div><button class="btn btn-green" onclick="addCompra()">Añadir compra</button></div>
+          </div>
           <div class="tbl-wrap"><table>
             <thead><tr><th>Activo</th><th>Cantidad</th><th>Coste $</th><th>Promedio</th><th>Precio</th><th>Valor</th><th>Resultado</th></tr></thead>
             <tbody id="tbody-patrimonio"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
@@ -2740,6 +2759,47 @@ async function savePatrimonio() {
   });
   document.getElementById('p-msg').textContent = r.ok ? 'Guardado.' : 'Error al guardar.';
   if (r.ok) renderPatrimonio();
+}
+
+async function addCompra() {
+  if (!PAT) await renderPatrimonio();
+  let asset = document.getElementById('compra-moneda').value;
+  if (asset === 'OTRA') asset = (document.getElementById('compra-otra').value || '').trim().toUpperCase();
+  const qty = parseFloat(document.getElementById('compra-cantidad').value);
+  const euros = parseFloat(document.getElementById('compra-euros').value);
+  let cambio = parseFloat(document.getElementById('compra-cambio').value);
+  const msg = document.getElementById('p-msg');
+  if (!asset || !(qty > 0) || !(euros > 0)) {
+    msg.textContent = 'Pon moneda, cantidad comprada y euros pagados.';
+    return;
+  }
+  if (!(cambio > 0)) {
+    try {
+      const r = await fetch('https://api.frankfurter.app/latest?from=EUR&to=USD');
+      const d = await r.json();
+      cambio = d.rates && d.rates.USD;
+    } catch (e) { /* sin cambio, se pide a mano */ }
+  }
+  if (!(cambio > 0)) {
+    msg.textContent = 'Pon el cambio EUR/USD de la compra.';
+    return;
+  }
+  document.getElementById('compra-cambio').value = cambio;
+  const costUsd = euros * cambio;
+  const holdings = (PAT.holdings || []).map(h => ({ asset: h.asset, qty: h.qty, cost: h.cost }));
+  const h = holdings.find(x => x.asset === asset);
+  if (h) { h.qty = +(h.qty + qty).toFixed(10); h.cost = +(h.cost + costUsd).toFixed(6); }
+  else holdings.push({ asset, qty, cost: +costUsd.toFixed(6) });
+  const r = await fetch(getUrl() + '/patrimonio', {
+    method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ holdings })
+  });
+  if (!r.ok) { msg.textContent = 'Error al guardar la compra.'; return; }
+  document.getElementById('compra-cantidad').value = '';
+  document.getElementById('compra-euros').value = '';
+  await renderPatrimonio();
+  document.getElementById('p-msg').textContent =
+    'Compra añadida: ' + qty + ' ' + asset + ' por ' + euros + ' € (' + fmtMoney(costUsd) + '). Promedio recalculado.';
 }
 </script>
 </body>
