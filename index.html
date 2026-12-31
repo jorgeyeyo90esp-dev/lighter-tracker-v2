@@ -90,6 +90,40 @@
   --glow: 0 0 28px rgba(34, 211, 238, 0.3);
   --blur: blur(18px);
 }
+
+[data-theme="terminal"] {
+  --bg: #0a0a0a;
+  --bg2: rgba(20, 20, 20, 0.85);
+  --bg3: rgba(28, 25, 23, 0.9);
+  --text: #f5f5f4;
+  --text2: #d6d3d1;
+  --text3: #a8a29e;
+  --border: rgba(245, 158, 11, 0.14);
+  --border2: rgba(245, 158, 11, 0.30);
+  --green: #4ade80;
+  --red: #f87171;
+  --amber: #f59e0b;
+  --blue: #f59e0b;
+  --gbg: rgba(74, 222, 128, 0.14);
+  --rbg: rgba(248, 113, 113, 0.14);
+  --card: rgba(20, 20, 20, 0.72);
+  --shadow: 0 8px 32px rgba(0,0,0,.6), inset 0 1px 0 rgba(245,158,11,0.06);
+  --accent: #f59e0b;
+  --glow: 0 0 24px rgba(245, 158, 11, 0.25);
+  --blur: blur(14px);
+}
+[data-theme="terminal"] body { background-image: none; }
+[data-theme="terminal"] .stat-label,
+[data-theme="terminal"] th { color: var(--amber); letter-spacing: .08em; text-transform: uppercase; }
+[data-theme="terminal"] .stat-val,
+[data-theme="terminal"] td { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; }
+[data-theme="terminal"] .pane-tab.active {
+  background: var(--amber); color: #000; border-color: var(--amber);
+  box-shadow: 0 0 16px rgba(245,158,11,.35);
+}
+[data-theme="terminal"] .logo-dot { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+.tbtn-terminal { background: linear-gradient(135deg, #0a0a0a 55%, #f59e0b 55%); }
+
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body {
   font-family: var(--font);
@@ -533,6 +567,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
           <div class="tbtn tbtn-light" onclick="setTheme('light')" title="Claro"></div>
           <div class="tbtn tbtn-green" onclick="setTheme('green')" title="Verde"></div>
           <div class="tbtn tbtn-blue" onclick="setTheme('blue')" title="Azul"></div>
+          <div class="tbtn tbtn-terminal" onclick="setTheme('terminal')" title="Terminal"></div>
         </div>
         <button class="btn" onclick="fetchAll()"><i class="ti ti-refresh"></i> Actualizar</button>
         <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> CSV</button>
@@ -810,12 +845,19 @@ function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('lt-theme', t);
   document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
-  const map = { dark: 0, light: 1, green: 2, blue: 3 };
+  const map = { dark: 0, light: 1, green: 2, blue: 3, terminal: 4 };
   const btns = document.querySelectorAll('.tbtn');
   if (btns[map[t]]) btns[map[t]].classList.add('active');
 }
 (function() {
-  const t = localStorage.getItem('lt-theme') || 'dark';
+  // Skin Terminal elegida por Jorge el 2026-12-31: se aplica una vez
+  // aunque tuviera otro tema guardado; luego manda su elección.
+  if (!localStorage.getItem('lt-skin-terminal')) {
+    localStorage.setItem('lt-skin-terminal', '1');
+    setTheme('terminal');
+    return;
+  }
+  const t = localStorage.getItem('lt-theme') || 'terminal';
   setTheme(t);
 })();
 
