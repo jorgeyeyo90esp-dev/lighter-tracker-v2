@@ -540,6 +540,163 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
 .tbtn-light { background: #e2e8f0; }
 .tbtn-green { background: #14532d; }
 .tbtn-blue { background: #1e3a5f; }
+
+/* ═══ Interfaz profesional (2026-12-31) ═══ */
+:root { --r: 12px; }
+body { font-size: 14px; -webkit-font-smoothing: antialiased; }
+.content { max-width: 1280px; width: 100%; margin: 0 auto; padding: 24px 24px 40px; }
+.topbar { padding: 10px 24px; box-shadow: none; }
+.logo { gap: 12px; }
+.logo-mark {
+  width: 38px; height: 38px; border-radius: 10px; flex: none;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #000; font-size: 20px;
+}
+.logo h1 { font-size: 16px; letter-spacing: -.2px; }
+.logo .sub { font-size: 11px; }
+.btn { border-radius: 8px; padding: 8px 14px; box-shadow: none; font-weight: 600; }
+.btn:hover { box-shadow: none; border-color: var(--accent); }
+.btn-green { background: var(--accent); color: #000; }
+.acct-sw { border-radius: 10px; }
+.acct-btn { border-radius: 7px; }
+.acct-btn.active { background: var(--accent); color: #000; box-shadow: none; }
+.badge { border-radius: 99px; font-size: 11px; padding: 4px 11px; }
+.badge.ok, .badge.warn, .badge.err { box-shadow: none; }
+
+/* KPIs con jerarquía: equity y rentabilidad mandan */
+.stats { grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.stat { padding: 16px 18px; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.stat:hover { box-shadow: none; }
+.stat::before { display: none; }
+.stat-label { font-size: 10.5px; letter-spacing: .09em; margin-bottom: 8px; }
+.stat-val { font-size: 21px; font-weight: 700; letter-spacing: -.4px; font-variant-numeric: tabular-nums; }
+.stat-sub { font-size: 11.5px; margin-top: 5px; }
+#stats-grid .stat:nth-child(8) { order: 1; grid-column: span 2; }
+#stats-grid .stat:nth-child(9) { order: 2; }
+#stats-grid .stat:nth-child(1) { order: 3; }
+#stats-grid .stat:nth-child(2) { order: 4; }
+#stats-grid .stat:nth-child(3) { order: 5; }
+#stats-grid .stat:nth-child(7) { order: 6; }
+#stats-grid .stat:nth-child(5) { order: 7; }
+#stats-grid .stat:nth-child(4) { order: 8; }
+#stats-grid .stat:nth-child(6) { order: 9; }
+#stats-grid .stat:nth-child(10) { order: 10; }
+#stats-grid .stat:nth-child(8) .stat-val { font-size: 32px; }
+#stats-grid .stat:nth-child(9) .stat-val,
+#stats-grid .stat:nth-child(1) .stat-val { font-size: 26px; }
+@media (max-width: 900px) {
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  #stats-grid .stat:nth-child(8) { grid-column: span 2; }
+  .content { padding: 16px 14px 84px; }
+}
+
+/* Pestañas tipo terminal profesional: subrayado */
+.pane-tabs {
+  background: transparent; border: none; border-bottom: 1px solid var(--border2);
+  border-radius: 0; box-shadow: none; padding: 0; gap: 2px; backdrop-filter: none;
+  overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none;
+}
+.pane-tabs::-webkit-scrollbar { display: none; }
+.pane-tab {
+  border: none; border-bottom: 2px solid transparent; border-radius: 0;
+  padding: 11px 14px; font-size: 13px; white-space: nowrap; color: var(--text3);
+}
+.pane-tab:hover { background: transparent; color: var(--text); }
+.pane-tab.active {
+  background: transparent; color: var(--accent);
+  border-bottom: 2px solid var(--accent); box-shadow: none;
+}
+[data-theme="terminal"] .pane-tab.active { background: transparent; color: var(--amber); border-bottom: 2px solid var(--amber); }
+
+/* Tablas financieras: números a la derecha, filas alternas */
+.tbl-wrap, .config-card, .filters { box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+table { font-size: 13px; font-variant-numeric: tabular-nums; }
+th { position: sticky; top: 0; background: var(--bg3); z-index: 2; padding: 10px 14px; }
+td { padding: 9px 14px; border-bottom: 1px solid var(--border); }
+th:not(:first-child), td:not(:first-child) { text-align: right; }
+tbody tr:nth-child(even) { background: rgba(127,127,127,0.045); }
+tbody tr:hover { background: rgba(127,127,127,0.10); }
+.config-card h3 { font-size: 15px; letter-spacing: -.2px; }
+input, select { border-radius: 8px !important; }
+input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; border: 2px solid var(--bg); }
+
+
+/* ═══ Skin H · Oro líquido ═══ */
+[data-theme="oro"] {
+  --bg: #0d0a05;
+  --bg2: rgba(26, 18, 7, 0.82);
+  --bg3: rgba(41, 26, 2, 0.9);
+  --text: #fef3c7;
+  --text2: #fde68a;
+  --text3: #d6b25e;
+  --border: rgba(245, 158, 11, 0.16);
+  --border2: rgba(245, 158, 11, 0.38);
+  --green: #4ade80;
+  --red: #f87171;
+  --amber: #f59e0b;
+  --blue: #f59e0b;
+  --gbg: rgba(74, 222, 128, 0.14);
+  --rbg: rgba(248, 113, 113, 0.14);
+  --card: rgba(41, 26, 2, 0.55);
+  --shadow: 0 22px 45px rgba(0,0,0,.6);
+  --accent: #f59e0b;
+  --glow: 0 0 28px rgba(245, 158, 11, 0.35);
+  --blur: blur(14px);
+}
+[data-theme="oro"] body {
+  background:
+    radial-gradient(900px 340px at 85% -10%, rgba(245,158,11,.34), transparent 60%),
+    radial-gradient(720px 380px at 0% 110%, rgba(180,83,9,.30), transparent 60%),
+    linear-gradient(160deg, #1a1207, #0d0a05 60%);
+  background-attachment: fixed;
+}
+[data-theme="oro"] .stat,
+[data-theme="oro"] .config-card,
+[data-theme="oro"] .tbl-wrap,
+[data-theme="oro"] .filters {
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-radius: 18px; box-shadow: var(--shadow);
+}
+[data-theme="oro"] .stat-label, [data-theme="oro"] th { color: var(--amber); }
+[data-theme="oro"] .stat-val, [data-theme="oro"] td {
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+/* Equity: tarjeta de oro líquido */
+[data-theme="oro"] #stats-grid .stat:nth-child(8) {
+  background: linear-gradient(145deg, #fde68a, #f59e0b 45%, #b45309);
+  border: none; color: #291a02;
+  box-shadow: 0 26px 55px rgba(245,158,11,.45), inset 0 1px 0 rgba(255,255,255,.7);
+}
+[data-theme="oro"] #stats-grid .stat:nth-child(8) .stat-label { color: rgba(41,26,2,.75); }
+[data-theme="oro"] #stats-grid .stat:nth-child(8) .stat-val { color: #291a02 !important; font-size: 36px; }
+[data-theme="oro"] #stats-grid .stat:nth-child(8) .stat-sub { color: rgba(41,26,2,.8); }
+/* Winrate en anillo dorado */
+[data-theme="oro"] #stats-grid .stat:nth-child(10) { display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+[data-theme="oro"] #s-wr {
+  width: 76px; height: 76px; border-radius: 50%; font-size: 17px;
+  display: flex; align-items: center; justify-content: center;
+  background:
+    radial-gradient(circle, #171006 57%, transparent 58%),
+    conic-gradient(#f59e0b calc(var(--wr, 0) * 1%), rgba(255,255,255,.10) 0);
+  box-shadow: 0 0 26px rgba(245,158,11,.45);
+  color: var(--text) !important;
+}
+[data-theme="oro"] .pane-tab.active {
+  background: linear-gradient(145deg, #fde68a, #f59e0b); color: #291a02;
+  border-bottom: none; border-radius: 99px; padding: 8px 16px; margin: 6px 2px;
+  box-shadow: 0 12px 28px rgba(245,158,11,.5);
+}
+[data-theme="oro"] .logo-mark {
+  background: linear-gradient(145deg, #fde68a, #f59e0b); color: #291a02;
+  box-shadow: 0 12px 28px rgba(245,158,11,.5);
+}
+[data-theme="oro"] .btn-green, [data-theme="oro"] .acct-btn.active {
+  background: linear-gradient(145deg, #fde68a, #f59e0b); color: #291a02;
+}
+.tbtn-oro { background: linear-gradient(135deg, #fde68a, #b45309); }
+
 </style>
 </head>
 <body>
@@ -548,10 +705,10 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
         <div class="logo">
-          <div class="logo-dot"></div>
+          <div class="logo-mark"><i class="ti ti-chart-candle"></i></div>
           <div>
             <h1>Lighter Tracker</h1>
-            <span class="sub" id="side-status">v2 · Lighter + HL</span>
+            <span class="sub" id="side-status">Cuenta 789080 · MyLiquidBot</span>
           </div>
         </div>
         <div class="acct-sw">
@@ -568,6 +725,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
           <div class="tbtn tbtn-green" onclick="setTheme('green')" title="Verde"></div>
           <div class="tbtn tbtn-blue" onclick="setTheme('blue')" title="Azul"></div>
           <div class="tbtn tbtn-terminal" onclick="setTheme('terminal')" title="Terminal"></div>
+          <div class="tbtn tbtn-oro" onclick="setTheme('oro')" title="Oro líquido"></div>
         </div>
         <button class="btn" onclick="fetchAll()"><i class="ti ti-refresh"></i> Actualizar</button>
         <button class="btn" onclick="exportCSV()"><i class="ti ti-download"></i> CSV</button>
@@ -845,19 +1003,19 @@ function setTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('lt-theme', t);
   document.querySelectorAll('.tbtn').forEach(b => b.classList.remove('active'));
-  const map = { dark: 0, light: 1, green: 2, blue: 3, terminal: 4 };
+  const map = { dark: 0, light: 1, green: 2, blue: 3, terminal: 4, oro: 5 };
   const btns = document.querySelectorAll('.tbtn');
   if (btns[map[t]]) btns[map[t]].classList.add('active');
 }
 (function() {
-  // Skin Terminal elegida por Jorge el 2026-12-31: se aplica una vez
+  // Skin Oro líquido elegida por Jorge el 2026-12-31: se aplica una vez
   // aunque tuviera otro tema guardado; luego manda su elección.
-  if (!localStorage.getItem('lt-skin-terminal')) {
-    localStorage.setItem('lt-skin-terminal', '1');
-    setTheme('terminal');
+  if (!localStorage.getItem('lt-skin-oro')) {
+    localStorage.setItem('lt-skin-oro', '1');
+    setTheme('oro');
     return;
   }
-  const t = localStorage.getItem('lt-theme') || 'terminal';
+  const t = localStorage.getItem('lt-theme') || 'oro';
   setTheme(t);
 })();
 
@@ -1132,6 +1290,7 @@ function renderStats() {
   const rentSub = document.getElementById('s-rent-sub');
   if (rentSub) rentSub.textContent = 'realizada, sin uPnL';
   document.getElementById('s-wr').textContent = (S.win_rate || 0) + '%';
+  document.getElementById('s-wr').style.setProperty('--wr', Number(S.win_rate || 0));
   document.getElementById('s-wr').className = 'stat-val neu';
   document.getElementById('s-wr-sub').textContent = (S.wins || 0) + 'W / ' + (S.losses || 0) + 'L';
   renderGoalBar();
