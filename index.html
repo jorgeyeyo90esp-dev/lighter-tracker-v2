@@ -623,8 +623,8 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
       <div class="pane" id="pane-semanal">
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Semana</th><th>Trades</th><th>P&L</th><th>Funding</th><th>Total</th><th>WR</th><th>Reserva</th><th></th></tr></thead>
-            <tbody id="tbody-semanal"><tr><td colspan="8" class="empty">—</td></tr></tbody>
+            <thead><tr><th>Semana</th><th>Trades</th><th>P&L</th><th>Funding</th><th>Total</th><th>% Semana</th><th>WR</th><th>Reserva</th><th></th></tr></thead>
+            <tbody id="tbody-semanal"><tr><td colspan="9" class="empty">—</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -633,8 +633,8 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
       <div class="pane" id="pane-mensual">
         <div class="tbl-wrap">
           <table>
-            <thead><tr><th>Mes</th><th>Trades</th><th>P&L</th><th>Funding</th><th>Total</th><th>WR</th><th>Reserva</th><th></th></tr></thead>
-            <tbody id="tbody-mensual"><tr><td colspan="8" class="empty">—</td></tr></tbody>
+            <thead><tr><th>Mes</th><th>Trades</th><th>P&L</th><th>Funding</th><th>Total</th><th>% Mes</th><th>WR</th><th>Reserva</th><th></th></tr></thead>
+            <tbody id="tbody-mensual"><tr><td colspan="9" class="empty">—</td></tr></tbody>
           </table>
         </div>
       </div>
@@ -1315,7 +1315,7 @@ async function buildShareCard(data) {
     ['TRADES', String(data.trades ?? 0), '#fafaf9'],
     ['WINRATE', (data.wr ?? 0) + '%', '#fafaf9']
   ];
-  if (data.pct != null) rows2.push(['% DÍA', (data.pct >= 0 ? '+' : '') + Number(data.pct).toFixed(2) + '%', data.pct >= 0 ? '#4ade80' : '#f87171']);
+  if (data.pct != null) rows2.push([data.tipo === 'mes' ? '% MES' : data.tipo === 'semana' ? '% SEMANA' : '% DÍA', (data.pct >= 0 ? '+' : '') + Number(data.pct).toFixed(2) + '%', data.pct >= 0 ? '#4ade80' : '#f87171']);
   if (data.reserva != null) rows2.push(['RESERVA', '+' + Number(data.reserva).toFixed(2), '#4ade80']);
   y = drawPanel(y, 'DETALLE', rows2);
 
@@ -1446,6 +1446,22 @@ function renderDiario() {
 // ═══════════════════════════════════════
 // MENSUAL / SEMANAL
 // ═══════════════════════════════════════
+
+function periodPctMap(keys, periodData, fundMap) {
+  // % del periodo sobre el saldo al empezar (capital + PnL/funding previo),
+  // misma cuenta que el % Día del diario.
+  const cap = getCapital();
+  let run = 0;
+  const pctMap = {};
+  [...keys].sort().forEach(k => {
+    const bal = cap + run;
+    const total = (periodData[k]?.pnl || 0) + (fundMap[k] || 0);
+    pctMap[k] = bal > 0 ? (total / bal * 100) : 0;
+    run += total;
+  });
+  return pctMap;
+}
+
 function renderMensual() {
   const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null);
   const monthKey = ts => madridMonth(ts);
@@ -1456,14 +1472,16 @@ function renderMensual() {
     ...Object.keys(fundMap).filter(k => Math.abs(fundMap[k] || 0) > 0.0001)
   ])].sort().reverse();
   if (!keys.length) {
-    document.getElementById('tbody-mensual').innerHTML = '<tr><td colspan="8" class="empty">Sin datos</td></tr>';
+    document.getElementById('tbody-mensual').innerHTML = '<tr><td colspan="9" class="empty">Sin datos</td></tr>';
     return;
   }
+  const pctMap = periodPctMap(keys, periodData, fundMap);
   document.getElementById('tbody-mensual').innerHTML = keys.map(k => {
     const d = periodData[k] || { pnl: 0, count: 0, wins: 0 };
     const fund = fundMap[k] || 0;
     const total = d.pnl + fund;
     const wr = d.count ? Math.round(d.wins / d.count * 100) : 0;
+    const pct = pctMap[k] || 0;
     const reserva = d.pnl > 0 ? d.pnl * getReserva() / 100 : null;
     const reservaStr = reserva !== null
       ? '<span class="pos">+' + reserva.toFixed(2) + '</span>'
@@ -1472,12 +1490,13 @@ function renderMensual() {
       + '<td><span class="' + (d.pnl >= 0 ? 'pos' : 'neg') + '">' + (d.pnl >= 0 ? '+' : '') + d.pnl.toFixed(2) + '</span></td>'
       + '<td><span class="' + (fund >= 0 ? 'pos' : 'neg') + '">' + (fund >= 0 ? '+' : '') + fund.toFixed(2) + '</span></td>'
       + '<td><span class="' + (total >= 0 ? 'pos' : 'neg') + '">' + (total >= 0 ? '+' : '') + total.toFixed(2) + '</span></td>'
+      + '<td><span class="' + (pct >= 0 ? 'pos' : 'neg') + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span></td>'
       + '<td>' + wr + '%</td>'
       + '<td>' + reservaStr + '</td>'
       + shareBtnHtml({
         tipo: 'mes', periodo: k, cuenta: accountLabel(),
         trades: d.count, pnl: d.pnl, funding: fund, total: total,
-        wr: wr, reserva: reserva
+        pct: pct, wr: wr, reserva: reserva
       })
       + '</tr>';
   }).join('');
@@ -1490,16 +1509,18 @@ function renderSemanal() {
   const keys = [...new Set([
     ...Object.keys(periodData),
     ...Object.keys(fundMap).filter(k => Math.abs(fundMap[k] || 0) > 0.0001)
-  ])].sort().reverse().slice(0, 20);
+  ])].sort().reverse();
   if (!keys.length) {
-    document.getElementById('tbody-semanal').innerHTML = '<tr><td colspan="8" class="empty">Sin datos</td></tr>';
+    document.getElementById('tbody-semanal').innerHTML = '<tr><td colspan="9" class="empty">Sin datos</td></tr>';
     return;
   }
-  document.getElementById('tbody-semanal').innerHTML = keys.map(k => {
+  const pctMap = periodPctMap(keys, periodData, fundMap);
+  document.getElementById('tbody-semanal').innerHTML = keys.slice(0, 20).map(k => {
     const d = periodData[k] || { pnl: 0, count: 0, wins: 0 };
     const fund = fundMap[k] || 0;
     const total = d.pnl + fund;
     const wr = d.count ? Math.round(d.wins / d.count * 100) : 0;
+    const pct = pctMap[k] || 0;
     const reserva = d.pnl > 0 ? d.pnl * getReserva() / 100 : null;
     const reservaStr = reserva !== null
       ? '<span class="pos">+' + reserva.toFixed(2) + '</span>'
@@ -1508,12 +1529,13 @@ function renderSemanal() {
       + '<td><span class="' + (d.pnl >= 0 ? 'pos' : 'neg') + '">' + (d.pnl >= 0 ? '+' : '') + d.pnl.toFixed(2) + '</span></td>'
       + '<td><span class="' + (fund >= 0 ? 'pos' : 'neg') + '">' + (fund >= 0 ? '+' : '') + fund.toFixed(2) + '</span></td>'
       + '<td><span class="' + (total >= 0 ? 'pos' : 'neg') + '">' + (total >= 0 ? '+' : '') + total.toFixed(2) + '</span></td>'
+      + '<td><span class="' + (pct >= 0 ? 'pos' : 'neg') + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%</span></td>'
       + '<td>' + wr + '%</td>'
       + '<td>' + reservaStr + '</td>'
       + shareBtnHtml({
         tipo: 'semana', periodo: k, cuenta: accountLabel(),
         trades: d.count, pnl: d.pnl, funding: fund, total: total,
-        wr: wr, reserva: reserva
+        pct: pct, wr: wr, reserva: reserva
       })
       + '</tr>';
   }).join('');
