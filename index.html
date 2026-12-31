@@ -697,10 +697,67 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 }
 .tbtn-oro { background: linear-gradient(135deg, #fde68a, #b45309); }
 
+
+/* ═══ Estructura Figma en oro: menú lateral ═══ */
+.app { flex-direction: row; align-items: stretch; }
+.sidebar {
+  width: 212px; flex: none; position: sticky; top: 0; height: 100vh;
+  padding: 22px 14px; display: flex; flex-direction: column; gap: 4px;
+  background: rgba(13,10,5,.72); border-right: 1px solid var(--border);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.sidebar .logo { padding: 2px 8px 18px; }
+.side-btn {
+  display: flex; align-items: center; gap: 11px; width: 100%;
+  padding: 11px 12px; border: none; border-radius: 11px; cursor: pointer;
+  background: transparent; color: var(--text3);
+  font-family: var(--font); font-size: 13.5px; font-weight: 600; text-align: left;
+  transition: all .15s;
+}
+.side-btn i { font-size: 18px; }
+.side-btn:hover { color: var(--text); background: rgba(245,158,11,.08); }
+.side-btn.active {
+  background: linear-gradient(145deg, rgba(253,230,138,.22), rgba(245,158,11,.14));
+  color: var(--text); box-shadow: inset 0 0 0 1px rgba(245,158,11,.4);
+}
+.side-foot { margin-top: auto; padding: 12px; border-radius: 14px;
+  background: rgba(41,26,2,.55); border: 1px solid var(--border); font-size: 12px; }
+.side-foot .cuenta { font-weight: 700; color: var(--text); }
+.side-foot .estado { color: var(--green); margin-top: 3px; }
+@media (min-width: 901px) {
+  .pane-tabs { display: none; }
+  .topbar .logo { display: none; }
+}
+@media (max-width: 900px) {
+  .sidebar { display: none; }
+  .app { flex-direction: column; }
+}
+
 </style>
 </head>
 <body>
 <div class="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark"><i class="ti ti-chart-candle"></i></div>
+      <div>
+        <h1>Lighter Tracker</h1>
+        <span class="sub">MyLiquidBot · BTC</span>
+      </div>
+    </div>
+    <button class="side-btn active" data-pane="diario" onclick="showPane('diario')"><i class="ti ti-calendar"></i> Diario</button>
+    <button class="side-btn" data-pane="diario-activo" onclick="showPane('diario-activo')"><i class="ti ti-calendar-stats"></i> Diario × Activo</button>
+    <button class="side-btn" data-pane="semanal" onclick="showPane('semanal')"><i class="ti ti-calendar-week"></i> Semanal</button>
+    <button class="side-btn" data-pane="mensual" onclick="showPane('mensual')"><i class="ti ti-calendar-month"></i> Mensual</button>
+    <button class="side-btn" data-pane="activo" onclick="showPane('activo')"><i class="ti ti-coin"></i> Por Activo</button>
+    <button class="side-btn" data-pane="posiciones" onclick="showPane('posiciones')"><i class="ti ti-activity"></i> Posiciones</button>
+    <button class="side-btn" data-pane="resumen" onclick="showPane('resumen')"><i class="ti ti-chart-line"></i> Resumen</button>
+    <button class="side-btn" data-pane="config" onclick="showPane('config')"><i class="ti ti-settings"></i> Config</button>
+    <div class="side-foot">
+      <div class="cuenta">Cuenta 789080</div>
+      <div class="estado">● Lighter conectado</div>
+    </div>
+  </aside>
   <div class="main">
     <header class="topbar">
       <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;">
@@ -1303,7 +1360,7 @@ function showPane(id) {
   document.querySelectorAll('.pane').forEach(p => p.classList.remove('active'));
   const pane = document.getElementById('pane-' + id);
   if (pane) pane.classList.add('active');
-  document.querySelectorAll('.pane-tab').forEach(n => {
+  document.querySelectorAll('.pane-tab, .side-btn').forEach(n => {
     n.classList.toggle('active', n.dataset.pane === id);
   });
   document.querySelectorAll('.mobile-nav button').forEach((b, i) => {
