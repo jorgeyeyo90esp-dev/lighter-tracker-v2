@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Lighter Tracker v2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css">
 <!-- Chart.js removed -->
 <style>
@@ -928,6 +928,13 @@ input[type="range"].glass-range { width: 100%; accent-color: #f59e0b; height: 28
               inset 0 2px 7px rgba(255,255,255,.75),
               inset 0 -12px 20px rgba(146,64,14,.5);
 }
+
+
+/* Inter en todo, cifras tabulares */
+body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif; }
+.stat-val, td, .summary-bar, .side-foot { font-variant-numeric: tabular-nums; }
+.stat-val { letter-spacing: -.02em; }
+[data-theme="oro"] .stat-val, [data-theme="oro"] td { font-family: 'Inter', system-ui, sans-serif; }
 
 </style>
 </head>
