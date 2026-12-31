@@ -955,6 +955,7 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
     <button class="side-btn" data-pane="activo" onclick="showPane('activo')"><i class="ti ti-coin"></i> Por Activo</button>
     <button class="side-btn" data-pane="posiciones" onclick="showPane('posiciones')"><i class="ti ti-activity"></i> Posiciones</button>
     <button class="side-btn" data-pane="resumen" onclick="showPane('resumen')"><i class="ti ti-chart-line"></i> Resumen</button>
+    <button class="side-btn" data-pane="patrimonio" onclick="showPane('patrimonio')"><i class="ti ti-wallet"></i> Patrimonio</button>
     <button class="side-btn" data-pane="config" onclick="showPane('config')"><i class="ti ti-settings"></i> Config</button>
     <div class="side-foot">
       <div class="cuenta">Cuenta 789080</div>
@@ -1028,6 +1029,7 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
         <button class="pane-tab" data-pane="activo" onclick="showPane('activo')"><i class="ti ti-coin"></i> Por Activo</button>
         <button class="pane-tab" data-pane="posiciones" onclick="showPane('posiciones')"><i class="ti ti-activity"></i> Posiciones</button>
         <button class="pane-tab" data-pane="resumen" onclick="showPane('resumen')"><i class="ti ti-chart-line"></i> Resumen</button>
+        <button class="pane-tab" data-pane="patrimonio" onclick="showPane('patrimonio')"><i class="ti ti-wallet"></i> Patrimonio</button>
         <button class="pane-tab" data-pane="config" onclick="showPane('config')"><i class="ti ti-settings"></i> Config</button>
       </div>
 
@@ -1146,6 +1148,38 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
           <div class="stat"><div class="stat-label">Días positivos</div><div class="stat-val neu" id="r-posdays">—</div><div class="stat-sub" id="r-posdays-sub">—</div></div>
           <div class="stat"><div class="stat-label">Fees exchange</div><div class="stat-val neu" id="r-fee-ex">—</div><div class="stat-sub">comisión de Lighter</div></div>
           <div class="stat"><div class="stat-label">Fees MyLiquidBot</div><div class="stat-val neu" id="r-fee-bot">—</div><div class="stat-sub">comisión del integrador</div></div>
+        </div>
+      </div>
+
+
+      <!-- PATRIMONIO: wallet + Hyperliquid + Lighter -->
+      <div class="pane" id="pane-patrimonio">
+        <div class="stats">
+          <div class="stat"><div class="stat-label">Valor total</div><div class="stat-val neu" id="p-total">—</div><div class="stat-sub" id="p-total-sub">wallet + Hyperliquid + Lighter</div></div>
+          <div class="stat"><div class="stat-label">Tu wallet</div><div class="stat-val neu" id="p-wallet">—</div><div class="stat-sub">registro manual editable</div></div>
+          <div class="stat"><div class="stat-label">Hyperliquid</div><div class="stat-val neu" id="p-hl">—</div><div class="stat-sub" id="p-hl-sub">automático</div></div>
+          <div class="stat"><div class="stat-label">Lighter</div><div class="stat-val neu" id="p-lighter">—</div><div class="stat-sub">equity cuenta 789080</div></div>
+        </div>
+        <div class="config-card" style="margin-top:14px;">
+          <h3>Activos y precio promedio</h3>
+          <p>Las compras spot en Hyperliquid entran solas, con la comisión descontada y el promedio recalculado. Edita cantidad o coste si compras o vendes en tu wallet.</p>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Activo</th><th>Cantidad</th><th>Coste $</th><th>Promedio</th><th>Precio</th><th>Valor</th><th>Resultado</th></tr></thead>
+            <tbody id="tbody-patrimonio"><tr><td colspan="7" class="empty">Cargando…</td></tr></tbody>
+          </table></div>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="savePatrimonio()">Guardar registro</button>
+            <button class="btn" onclick="renderPatrimonio()">Actualizar</button>
+            <span id="p-msg" style="font-size:12px;color:var(--text3);align-self:center;"></span>
+          </div>
+        </div>
+        <div class="config-card" style="margin-top:14px;">
+          <h3>Hyperliquid · cobertura</h3>
+          <p id="p-hl-detalle">Cargando…</p>
+          <div class="tbl-wrap"><table>
+            <thead><tr><th>Fecha</th><th>Operación</th><th>Activo</th><th>Cantidad</th><th>Precio</th><th>Comisión</th></tr></thead>
+            <tbody id="tbody-hl-spot"><tr><td colspan="6" class="empty">Sin compras spot todavía.</td></tr></tbody>
+          </table></div>
         </div>
       </div>
 
@@ -1586,6 +1620,7 @@ function showPane(id) {
   if (id === 'mensual') renderMensual();
   if (id === 'semanal') renderSemanal();
   if (id === 'resumen') renderResumen();
+  if (id === 'patrimonio') renderPatrimonio();
   if (id === 'posiciones') renderPosiciones();
   if (id === 'activo') renderActivo();
   if (id === 'activo') renderActivo();
@@ -2601,6 +2636,84 @@ function drawEquitySpark() {
   ctx.beginPath();
   serie.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p.equity)) : ctx.moveTo(X(i), Y(p.equity)));
   ctx.strokeStyle = '#291a02'; ctx.lineWidth = 2.5; ctx.stroke();
+}
+
+// ═══ PATRIMONIO ═══
+let PAT = null;
+async function renderPatrimonio() {
+  const base = getUrl();
+  if (!base) return;
+  try {
+    const r = await fetch(base + '/patrimonio', { headers: authHeaders() });
+    PAT = await r.json();
+  } catch (e) {
+    document.getElementById('p-msg').textContent = 'No pude cargar el patrimonio.';
+    return;
+  }
+  const hl = PAT.hl || {};
+  const prices = hl.prices || {};
+  const alias = { UBTC: 'BTC', UETH: 'ETH', USOL: 'SOL' };
+  let hlSpotAssets = 0, hlUsdc = 0;
+  (hl.spot || []).forEach(b => {
+    const a = alias[b.coin] || b.coin;
+    if (a === 'USDC') hlUsdc += b.total;
+    else hlSpotAssets += b.total * (prices[a] || 0);
+  });
+  const supply = (hl.supply && hl.supply.USDC) || 0;
+  const borrow = (hl.borrow && hl.borrow.USDC) || 0;
+  const perps = hl.perps_value || 0;
+  const hlTotal = hlSpotAssets + hlUsdc + supply - borrow + perps;
+  const holdingsValue = (PAT.holdings || []).reduce((a, h) => a + (h.value || 0), 0);
+  const holdingsCost = (PAT.holdings || []).reduce((a, h) => a + (h.cost || 0), 0);
+  const wallet = Math.max(0, holdingsValue - hlSpotAssets);
+  const lighterTxt = (document.getElementById('s-total').textContent || '').replace(/[^0-9.\-]/g, '');
+  const lighter = parseFloat(lighterTxt) || 0;
+  const total = holdingsValue + hlUsdc + supply - borrow + perps + lighter;
+  document.getElementById('p-total').textContent = fmtMoney(total);
+  document.getElementById('p-total-sub').textContent =
+    'coste activos ' + fmtMoney(holdingsCost) + ' · no realizado ' + fmtMoney(holdingsValue - holdingsCost);
+  document.getElementById('p-wallet').textContent = fmtMoney(wallet);
+  document.getElementById('p-hl').textContent = fmtMoney(hlTotal);
+  document.getElementById('p-lighter').textContent = fmtMoney(lighter);
+  const btcHl = (hl.spot || []).filter(b => (alias[b.coin] || b.coin) === 'BTC')
+    .reduce((a, b) => a + b.total, 0);
+  document.getElementById('p-hl-sub').textContent =
+    btcHl > 0 ? ('BTC en HL: ' + btcHl.toFixed(8)) : 'BTC aún no visible en HL';
+  document.getElementById('p-hl-detalle').textContent =
+    'Colateral BTC: ' + btcHl.toFixed(8) + ' · USDC prestado a la plataforma: ' + fmtMoney(supply) +
+    ' · USDC pedido prestado: ' + fmtMoney(borrow) + ' · Perpetuos: ' + fmtMoney(perps) +
+    ((PAT.hl_positions || []).length
+      ? ' · Posición: ' + PAT.hl_positions.map(x => x.symbol + ' ' + x.side + ' ' + x.size).join(', ')
+      : ' · Sin posición de cobertura abierta');
+  document.getElementById('tbody-patrimonio').innerHTML = (PAT.holdings || []).map((h, i) =>
+    '<tr><td><b>' + h.asset + '</b></td>' +
+    '<td><input type="number" step="any" min="0" id="pat-qty-' + i + '" value="' + h.qty + '" style="width:130px;"></td>' +
+    '<td><input type="number" step="any" min="0" id="pat-cost-' + i + '" value="' + h.cost + '" style="width:110px;"></td>' +
+    '<td>' + (h.avg ? fmtMoney(h.avg) : '—') + '</td>' +
+    '<td>' + (h.price ? fmtMoney(h.price) : '—') + '</td>' +
+    '<td>' + (h.value != null ? fmtMoney(h.value) : '—') + '</td>' +
+    '<td class="' + ((h.pnl || 0) >= 0 ? 'pos' : 'neg') + '">' + (h.pnl != null ? fmtMoney(h.pnl) : '—') + '</td></tr>'
+  ).join('') || '<tr><td colspan="7" class="empty">Sin activos.</td></tr>';
+  document.getElementById('tbody-hl-spot').innerHTML = (PAT.spot_fills || []).map(f =>
+    '<tr><td>' + new Date(f.ts).toLocaleString('es-ES') + '</td>' +
+    '<td>' + (f.side === 'buy' ? 'Compra' : 'Venta') + '</td><td>' + f.asset + '</td>' +
+    '<td>' + f.size + '</td><td>' + fmtMoney(f.price) + '</td>' +
+    '<td>' + f.fee + ' ' + f.fee_token + '</td></tr>'
+  ).join('') || '<tr><td colspan="6" class="empty">Sin compras spot todavía. Cuando compres BTC en Hyperliquid aparecerá aquí sola.</td></tr>';
+}
+async function savePatrimonio() {
+  if (!PAT) return;
+  const holdings = (PAT.holdings || []).map((h, i) => ({
+    asset: h.asset,
+    qty: parseFloat(document.getElementById('pat-qty-' + i).value) || 0,
+    cost: parseFloat(document.getElementById('pat-cost-' + i).value) || 0,
+  }));
+  const r = await fetch(getUrl() + '/patrimonio', {
+    method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ holdings })
+  });
+  document.getElementById('p-msg').textContent = r.ok ? 'Guardado.' : 'Error al guardar.';
+  if (r.ok) renderPatrimonio();
 }
 </script>
 </body>
