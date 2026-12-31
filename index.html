@@ -733,6 +733,64 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
   .app { flex-direction: column; }
 }
 
+
+/* ═══ iOS 27 · Liquid Glass en oro ═══ */
+:root { --glass-a: 0.14; --glass-blur: 20px; }
+[data-theme="oro"] .stat,
+[data-theme="oro"] .config-card,
+[data-theme="oro"] .tbl-wrap,
+[data-theme="oro"] .filters,
+[data-theme="oro"] .sidebar,
+[data-theme="oro"] .topbar {
+  background: rgba(255, 244, 214, var(--glass-a));
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 26px;
+  box-shadow: 0 24px 50px rgba(0,0,0,.45),
+              inset 0 1px 0 rgba(255,255,255,.6),
+              inset 0 -1px 0 rgba(255,255,255,.12);
+}
+[data-theme="oro"] .sidebar { border-radius: 0 26px 26px 0; margin: 12px 0 12px 12px; height: calc(100vh - 24px); top: 12px; }
+[data-theme="oro"] .topbar { margin: 12px 16px 0; }
+[data-theme="oro"] .stat-label, [data-theme="oro"] th { color: rgba(255,255,255,.78); }
+[data-theme="oro"] .stat-sub, [data-theme="oro"] .config-card p { color: rgba(255,255,255,.72); }
+[data-theme="oro"] #stats-grid .stat:nth-child(8) {
+  background: linear-gradient(145deg, rgba(253,230,138,.92), rgba(245,158,11,.88) 48%, rgba(180,83,9,.9));
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  border: 1px solid rgba(255,255,255,.55);
+}
+#equity-spark { width: 100%; height: 54px; display: block; margin-top: 10px; }
+[data-theme="oro"] .side-btn.active {
+  background: rgba(255,255,255,.92); color: #291a02;
+  box-shadow: 0 12px 26px rgba(0,0,0,.35), inset 0 1px 0 #fff;
+}
+[data-theme="oro"] .pane-tab.active {
+  background: rgba(255,255,255,.92); color: #291a02;
+  box-shadow: 0 12px 26px rgba(0,0,0,.35), inset 0 1px 0 #fff;
+}
+[data-theme="oro"] .btn, [data-theme="oro"] .badge, [data-theme="oro"] .acct-sw {
+  background: rgba(255,244,214,var(--glass-a));
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  border: 1px solid rgba(255,255,255,.36); border-radius: 99px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.55);
+}
+[data-theme="oro"] .btn-green, [data-theme="oro"] .acct-btn.active {
+  background: rgba(255,255,255,.92); color: #291a02;
+}
+[data-theme="oro"] input, [data-theme="oro"] select {
+  background: rgba(0,0,0,.28) !important; border: 1px solid rgba(255,255,255,.3) !important;
+  border-radius: 14px !important; color: var(--text);
+}
+[data-theme="oro"] .mobile-nav {
+  margin: 0 14px 14px; border-radius: 99px;
+  background: rgba(255,244,214,var(--glass-a));
+  backdrop-filter: blur(var(--glass-blur)) saturate(165%);
+  border: 1px solid rgba(255,255,255,.38);
+  box-shadow: 0 24px 50px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.6);
+}
+input[type="range"].glass-range { width: 100%; accent-color: #f59e0b; height: 28px; }
+
 </style>
 </head>
 <body>
@@ -801,7 +859,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
         <div class="stat"><div class="stat-label">uPnL</div><div class="stat-val neu" id="s-upnl">—</div><div class="stat-sub" id="s-upnl-sub">posiciones abiertas</div></div>
         <div class="stat"><div class="stat-label">Fees</div><div class="stat-val neu" id="s-fee">—</div><div class="stat-sub">comisiones</div></div>
         <div class="stat"><div class="stat-label">Capital aportado</div><div class="stat-val neu" id="s-cap">—</div><div class="stat-sub" id="s-cap-sub">depósitos − retiros</div></div>
-        <div class="stat"><div class="stat-label">Equity estimado</div><div class="stat-val neu" id="s-total">—</div><div class="stat-sub" id="s-total-sub">cap + P&L − fees + uPnL</div></div>
+        <div class="stat"><div class="stat-label">Equity estimado</div><div class="stat-val neu" id="s-total">—</div><div class="stat-sub" id="s-total-sub">cap + P&L − fees + uPnL</div><canvas id="equity-spark"></canvas></div>
         <div class="stat"><div class="stat-label">Rentabilidad</div><div class="stat-val neu" id="s-rent">—</div><div class="stat-sub" id="s-rent-sub">sobre capital</div></div>
         <div class="stat"><div class="stat-label">Winrate</div><div class="stat-val neu" id="s-wr">—</div><div class="stat-sub" id="s-wr-sub">—</div></div>
       </div>
@@ -947,6 +1005,14 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 
       <!-- CONFIG -->
       <div class="pane" id="pane-config">
+        <div class="config-card">
+          <h3>Liquid Glass</h3>
+          <p>Regulador de cristal estilo iOS 27: izquierda, más transparente; derecha, más tintado.</p>
+          <input type="range" class="glass-range" id="glass-range" min="0" max="100" step="1" oninput="setGlass(this.value)">
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text3);">
+            <span>Transparente</span><span id="glass-val"></span><span>Tintado</span>
+          </div>
+        </div>
         <div class="config-card">
           <h3>Servidor</h3>
           <p>URL del backend en Render (o tu servidor).</p>
@@ -1351,6 +1417,7 @@ function renderStats() {
   document.getElementById('s-wr').className = 'stat-val neu';
   document.getElementById('s-wr-sub').textContent = (S.wins || 0) + 'W / ' + (S.losses || 0) + 'L';
   renderGoalBar();
+  if (typeof drawEquitySpark === 'function') drawEquitySpark();
 }
 
 // ═══════════════════════════════════════
@@ -2351,6 +2418,43 @@ function renderResumen() {
   linea('equity', last.equity >= last.cap ? '#4ade80' : '#f87171', 2.5);
   status.textContent = 'Equity realizada: ' + last.equity.toFixed(2) + ' U · Capital aportado: '
     + last.cap.toFixed(2) + ' U · ' + serie.length + ' días';
+}
+
+// Liquid Glass: regulador de cristal (iOS 27)
+function setGlass(v) {
+  v = Math.max(0, Math.min(100, Number(v)));
+  localStorage.setItem('lt-glass', v);
+  document.documentElement.style.setProperty('--glass-a', (0.05 + v / 100 * 0.34).toFixed(3));
+  document.documentElement.style.setProperty('--glass-blur', (26 - v / 100 * 14) + 'px');
+  const r = document.getElementById('glass-range');
+  if (r) r.value = v;
+  const lab = document.getElementById('glass-val');
+  if (lab) lab.textContent = v + '%';
+}
+setGlass(localStorage.getItem('lt-glass') ?? 35);
+
+function drawEquitySpark() {
+  const cv = document.getElementById('equity-spark');
+  if (!cv || typeof dailySeries !== 'function') return;
+  const serie = dailySeries();
+  if (serie.length < 2) { cv.style.display = 'none'; return; }
+  cv.style.display = 'block';
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 300, H = 54;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const vals = serie.map(p => p.equity);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (max - min < 1) { max += .5; min -= .5; }
+  const X = i => i / (serie.length - 1) * (W - 6) + 3;
+  const Y = v => 5 + (max - v) / (max - min) * (H - 12);
+  ctx.beginPath();
+  serie.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p.equity)) : ctx.moveTo(X(i), Y(p.equity)));
+  ctx.lineTo(X(serie.length - 1), H); ctx.lineTo(X(0), H); ctx.closePath();
+  ctx.fillStyle = 'rgba(41,26,2,.20)'; ctx.fill();
+  ctx.beginPath();
+  serie.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p.equity)) : ctx.moveTo(X(i), Y(p.equity)));
+  ctx.strokeStyle = '#291a02'; ctx.lineWidth = 2.5; ctx.stroke();
 }
 </script>
 </body>
