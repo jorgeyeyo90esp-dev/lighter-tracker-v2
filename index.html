@@ -936,6 +936,26 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
 .stat-val { letter-spacing: -.02em; }
 [data-theme="oro"] .stat-val, [data-theme="oro"] td { font-family: 'Inter', system-ui, sans-serif; }
 
+
+/* Patrimonio: tabla completa sin deslizar */
+#pane-patrimonio .tbl-wrap { overflow-x: visible; }
+#pane-patrimonio table { width: 100%; table-layout: fixed; }
+#pane-patrimonio th, #pane-patrimonio td {
+  padding: 8px 6px; font-size: 12.5px; white-space: normal; word-break: break-word;
+}
+#pane-patrimonio th:nth-child(1), #pane-patrimonio td:nth-child(1) { width: 11%; }
+#pane-patrimonio th:nth-child(2), #pane-patrimonio td:nth-child(2) { width: 19%; }
+#pane-patrimonio th:nth-child(3), #pane-patrimonio td:nth-child(3) { width: 15%; }
+#pane-patrimonio th:nth-child(4), #pane-patrimonio td:nth-child(4) { width: 15%; }
+#pane-patrimonio th:nth-child(5), #pane-patrimonio td:nth-child(5) { width: 13%; }
+#pane-patrimonio th:nth-child(6), #pane-patrimonio td:nth-child(6) { width: 13%; }
+#pane-patrimonio th:nth-child(7), #pane-patrimonio td:nth-child(7) { width: 14%; }
+#tbody-patrimonio input { width: 100% !important; min-width: 0; padding: 7px 8px; font-size: 12.5px; }
+@media (max-width: 640px) {
+  #pane-patrimonio th, #pane-patrimonio td { padding: 7px 3px; font-size: 11px; }
+  #tbody-patrimonio input { padding: 6px 4px; font-size: 11px; }
+}
+
 </style>
 </head>
 <body>
