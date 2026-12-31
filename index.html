@@ -573,6 +573,7 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
         <button class="pane-tab" data-pane="mensual" onclick="showPane('mensual')"><i class="ti ti-calendar-month"></i> Mensual</button>
         <button class="pane-tab" data-pane="activo" onclick="showPane('activo')"><i class="ti ti-coin"></i> Por Activo</button>
         <button class="pane-tab" data-pane="posiciones" onclick="showPane('posiciones')"><i class="ti ti-activity"></i> Posiciones</button>
+        <button class="pane-tab" data-pane="resumen" onclick="showPane('resumen')"><i class="ti ti-chart-line"></i> Resumen</button>
         <button class="pane-tab" data-pane="config" onclick="showPane('config')"><i class="ti ti-settings"></i> Config</button>
       </div>
 
@@ -670,6 +671,27 @@ tr:nth-child(even) td { background: rgba(255,255,255,.015); }
         <div class="summary-bar" style="margin-top:12px;">
           <span>Abiertas: <strong id="pos-count">0</strong></span>
           <span>uPnL total: <strong id="pos-upnl-total">—</strong></span>
+        </div>
+      </div>
+
+
+
+      <!-- RESUMEN: equity, drawdown, días, comisiones -->
+      <div class="pane" id="pane-resumen">
+        <div class="config-card">
+          <h3>Curva de equity</h3>
+          <p>Saldo realizado día a día (capital + P&L + funding − fees, sin uPnL). Línea gris: capital aportado.</p>
+          <canvas id="equity-canvas" style="width:100%;height:260px;display:block;margin-top:10px;"></canvas>
+          <div id="equity-status" style="font-size:12px;color:var(--text3);margin-top:6px;"></div>
+        </div>
+        <div class="stats" style="margin-top:14px;">
+          <div class="stat"><div class="stat-label">Drawdown máximo</div><div class="stat-val neu" id="r-dd">—</div><div class="stat-sub" id="r-dd-sub">peor caída desde el pico</div></div>
+          <div class="stat"><div class="stat-label">Mejor día</div><div class="stat-val neu" id="r-best">—</div><div class="stat-sub" id="r-best-sub">—</div></div>
+          <div class="stat"><div class="stat-label">Peor día</div><div class="stat-val neu" id="r-worst">—</div><div class="stat-sub" id="r-worst-sub">—</div></div>
+          <div class="stat"><div class="stat-label">Racha actual</div><div class="stat-val neu" id="r-streak">—</div><div class="stat-sub" id="r-streak-sub">días con actividad</div></div>
+          <div class="stat"><div class="stat-label">Días positivos</div><div class="stat-val neu" id="r-posdays">—</div><div class="stat-sub" id="r-posdays-sub">—</div></div>
+          <div class="stat"><div class="stat-label">Fees exchange</div><div class="stat-val neu" id="r-fee-ex">—</div><div class="stat-sub">comisión de Lighter</div></div>
+          <div class="stat"><div class="stat-label">Fees MyLiquidBot</div><div class="stat-val neu" id="r-fee-bot">—</div><div class="stat-sub">comisión del integrador</div></div>
         </div>
       </div>
 
@@ -1092,6 +1114,7 @@ function showPane(id) {
   if (id === 'diario-activo') renderDiarioActivo();
   if (id === 'mensual') renderMensual();
   if (id === 'semanal') renderSemanal();
+  if (id === 'resumen') renderResumen();
   if (id === 'posiciones') renderPosiciones();
   if (id === 'activo') renderActivo();
   if (id === 'activo') renderActivo();
@@ -1963,6 +1986,113 @@ if (getUrl()) {
   document.getElementById('srv-key').value = getApiKey();
   fetchAll();
   startIv();
+}
+
+
+// ═══════════════════════════════════════
+// RESUMEN: equity, drawdown, días, comisiones
+// ═══════════════════════════════════════
+function dailySeries() {
+  const closes = T.filter(t => t.tradeType === 'close' && t.pnl !== null && !isNaN(t.pnl));
+  const pnlMap = buildPeriodMap(closes, ts => madridDay(ts));
+  const fundMap = getFundMap(ts => madridDay(ts));
+  const feeMap = {};
+  (T || []).forEach(t => {
+    const ms = toMs(t.ts); if (!ms) return;
+    const k = madridDay(ms);
+    feeMap[k] = (feeMap[k] || 0) + Number(t.fee || 0) + Number(t.integrator_fee || 0);
+  });
+  const key = currentAccount === 2 ? 'account2' : 'account1';
+  const movMap = {};
+  (MOV[key] || []).forEach(m => {
+    movMap[m.date] = (movMap[m.date] || 0) + (m.tipo === 'deposit' ? Number(m.amount) : -Number(m.amount));
+  });
+  const days = [...new Set([...Object.keys(pnlMap), ...Object.keys(fundMap),
+                            ...Object.keys(movMap)])].sort();
+  let cap = 0, equity = 0;
+  return days.map(d => {
+    cap += movMap[d] || 0;
+    const total = (pnlMap[d]?.pnl || 0) + (fundMap[d] || 0);
+    equity += (movMap[d] || 0) + total - (feeMap[d] || 0);
+    return { day: d, cap, equity, total };
+  });
+}
+function renderResumen() {
+  const serie = dailySeries();
+  const status = document.getElementById('equity-status');
+  // Comisiones separadas
+  let feeEx = 0, feeBot = 0;
+  (T || []).forEach(t => { feeEx += Number(t.fee || 0); feeBot += Number(t.integrator_fee || 0); });
+  setPnl('r-fee-ex', -feeEx);
+  setPnl('r-fee-bot', -feeBot);
+  if (!serie.length) { status.textContent = 'Sin datos todavía.'; return; }
+  // Drawdown máximo sobre la equity
+  let peak = -Infinity, maxDd = 0, maxDdPct = 0, ddDay = '';
+  serie.forEach(p => {
+    if (p.equity > peak) peak = p.equity;
+    const dd = peak - p.equity;
+    if (dd > maxDd) { maxDd = dd; maxDdPct = peak > 0 ? dd / peak * 100 : 0; ddDay = p.day; }
+  });
+  const ddEl = document.getElementById('r-dd');
+  ddEl.textContent = '-' + maxDd.toFixed(2) + ' U';
+  ddEl.className = 'stat-val ' + (maxDd > 0 ? 'neg' : 'neu');
+  document.getElementById('r-dd-sub').textContent =
+    maxDd > 0 ? ('-' + maxDdPct.toFixed(2) + '% · ' + ddDay) : 'sin caídas';
+  // Mejor / peor día, racha, días positivos (total = P&L + funding)
+  const conActividad = serie.filter(p => p.total !== 0);
+  if (conActividad.length) {
+    const best = conActividad.reduce((a, b) => b.total > a.total ? b : a);
+    const worst = conActividad.reduce((a, b) => b.total < a.total ? b : a);
+    setPnl('r-best', best.total); document.getElementById('r-best-sub').textContent = best.day;
+    setPnl('r-worst', worst.total); document.getElementById('r-worst-sub').textContent = worst.day;
+    let streak = 0;
+    const signo = Math.sign(conActividad[conActividad.length - 1].total);
+    for (let i = conActividad.length - 1; i >= 0; i--) {
+      if (Math.sign(conActividad[i].total) === signo) streak++; else break;
+    }
+    const stEl = document.getElementById('r-streak');
+    stEl.textContent = streak + (signo > 0 ? ' verdes' : ' rojos');
+    stEl.className = 'stat-val ' + (signo > 0 ? 'pos' : 'neg');
+    const pos = conActividad.filter(p => p.total > 0).length;
+    document.getElementById('r-posdays').textContent =
+      Math.round(pos / conActividad.length * 100) + '%';
+    document.getElementById('r-posdays-sub').textContent =
+      pos + ' de ' + conActividad.length + ' días';
+  }
+  // Gráfica
+  const cv = document.getElementById('equity-canvas');
+  const dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth || 600, H = 260;
+  cv.width = W * dpr; cv.height = H * dpr;
+  const ctx = cv.getContext('2d'); ctx.scale(dpr, dpr);
+  const vals = serie.flatMap(p => [p.equity, p.cap]);
+  let min = Math.min(...vals), max = Math.max(...vals);
+  if (max - min < 1) { max += 0.5; min -= 0.5; }
+  const padL = 52, padR = 10, padT = 12, padB = 24;
+  const X = i => padL + (serie.length === 1 ? (W - padL - padR) / 2
+                    : i / (serie.length - 1) * (W - padL - padR));
+  const Y = v => padT + (max - v) / (max - min) * (H - padT - padB);
+  const dark = document.documentElement.getAttribute('data-theme') !== 'light';
+  ctx.strokeStyle = dark ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+  ctx.fillStyle = dark ? '#a8a29e' : '#57534e';
+  ctx.font = '11px sans-serif';
+  [max, (max + min) / 2, min].forEach(v => {
+    ctx.beginPath(); ctx.moveTo(padL, Y(v)); ctx.lineTo(W - padR, Y(v)); ctx.stroke();
+    ctx.fillText(v.toFixed(0), 8, Y(v) + 4);
+  });
+  ctx.fillText(serie[0].day, padL, H - 6);
+  const lastDay = serie[serie.length - 1].day;
+  ctx.fillText(lastDay, W - padR - ctx.measureText(lastDay).width, H - 6);
+  const linea = (campo, color, ancho) => {
+    ctx.strokeStyle = color; ctx.lineWidth = ancho; ctx.beginPath();
+    serie.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p[campo])) : ctx.moveTo(X(i), Y(p[campo])));
+    ctx.stroke();
+  };
+  linea('cap', dark ? '#78716c' : '#a8a29e', 1.5);
+  const last = serie[serie.length - 1];
+  linea('equity', last.equity >= last.cap ? '#4ade80' : '#f87171', 2.5);
+  status.textContent = 'Equity realizada: ' + last.equity.toFixed(2) + ' U · Capital aportado: '
+    + last.cap.toFixed(2) + ' U · ' + serie.length + ' días';
 }
 </script>
 </body>
