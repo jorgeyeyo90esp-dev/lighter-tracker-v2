@@ -1240,7 +1240,7 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
 
         <div class="config-card" style="margin-top:14px;">
           <h3>Recompra de BTC con el profit</h3>
-          <p>Del profit realizado de Lighter, el porcentaje que elijas se destina a comprar más BTC al precio actual.</p>
+          <p>Del profit realizado en Hyperliquid (la cobertura), el porcentaje que elijas se destina a comprar más BTC al precio actual. Lighter no entra en esta cuenta.</p>
           <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:end;">
             <div class="field" style="flex:1;min-width:220px;">
               <label>% del profit para BTC: <b id="recompra-pct-lab">40%</b></label>
@@ -1248,7 +1248,7 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
             </div>
           </div>
           <div class="stats" style="margin-top:12px;">
-            <div class="stat"><div class="stat-label">Profit realizado</div><div class="stat-val neu" id="recompra-profit">—</div><div class="stat-sub">Lighter, neto de comisiones</div></div>
+            <div class="stat"><div class="stat-label">Profit realizado</div><div class="stat-val neu" id="recompra-profit">—</div><div class="stat-sub">Hyperliquid, neto de comisiones y funding</div></div>
             <div class="stat"><div class="stat-label">A destinar</div><div class="stat-val neu" id="recompra-usd">—</div><div class="stat-sub" id="recompra-usd-sub">40% del profit</div></div>
             <div class="stat"><div class="stat-label">BTC a comprar</div><div class="stat-val neu" id="recompra-btc">—</div><div class="stat-sub" id="recompra-btc-sub">al precio actual</div></div>
           </div>
@@ -2844,8 +2844,7 @@ function renderRecompra() {
   const pct = Number(slider.value);
   localStorage.setItem('lt-recompra-pct', pct);
   document.getElementById('recompra-pct-lab').textContent = pct + '%';
-  const profit = (S && typeof S.total_pnl === 'number')
-    ? S.total_pnl - (S.fee_total || 0) : 0;
+  const profit = (PAT && typeof PAT.hl_profit === 'number') ? PAT.hl_profit : 0;
   const destinar = Math.max(0, profit) * pct / 100;
   const btcPx = PAT && PAT.hl && PAT.hl.prices ? PAT.hl.prices.BTC : null;
   document.getElementById('recompra-profit').textContent = fmtMoney(profit);
