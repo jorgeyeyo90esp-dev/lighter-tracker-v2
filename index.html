@@ -1252,6 +1252,10 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
             <div class="stat"><div class="stat-label">A destinar</div><div class="stat-val neu" id="recompra-usd">—</div><div class="stat-sub" id="recompra-usd-sub">40% del profit</div></div>
             <div class="stat"><div class="stat-label">BTC a comprar</div><div class="stat-val neu" id="recompra-btc">—</div><div class="stat-sub" id="recompra-btc-sub">al precio actual</div></div>
           </div>
+          <div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="resetRecompra()">Ya compré el BTC · reiniciar contador</button>
+            <span id="recompra-msg" style="color:var(--muted);font-size:13px;"></span>
+          </div>
         </div>
       <!-- CONFIG -->
       <div class="pane" id="pane-config">
@@ -2854,6 +2858,16 @@ function renderRecompra() {
     btcPx ? (destinar / btcPx).toFixed(8) + ' BTC' : '—';
   document.getElementById('recompra-btc-sub').textContent =
     btcPx ? ('BTC a ' + fmtMoney(btcPx)) : 'sin precio BTC';
+}
+
+async function resetRecompra() {
+  if (!confirm('¿Reiniciar el contador de profit para recompra? Empezará a contar desde cero con el profit nuevo.')) return;
+  const r = await fetch(getUrl() + '/patrimonio/reset-recompra', {
+    method: 'POST', headers: authHeaders({ 'Content-Type': 'application/json' })
+  });
+  if (!r.ok) { document.getElementById('recompra-msg').textContent = 'Error al reiniciar.'; return; }
+  await renderPatrimonio();
+  document.getElementById('recompra-msg').textContent = 'Contador reiniciado. El próximo profit contará desde cero.';
 }
 </script>
 </body>
