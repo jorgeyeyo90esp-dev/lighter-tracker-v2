@@ -1226,8 +1226,6 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
             <tbody id="tbody-hl-spot"><tr><td colspan="6" class="empty">Sin compras spot todavía.</td></tr></tbody>
           </table></div>
         </div>
-      </div>
-
 
         <div class="config-card" style="margin-top:14px;">
           <h3>Depósitos y retiros · Hyperliquid y Lighter</h3>
@@ -1257,6 +1255,7 @@ body, button, input, select, table { font-family: 'Inter', system-ui, sans-serif
             <span id="recompra-msg" style="color:var(--muted);font-size:13px;"></span>
           </div>
         </div>
+      </div>
       <!-- CONFIG -->
       <div class="pane" id="pane-config">
         <div class="config-card">
@@ -2735,14 +2734,23 @@ async function renderPatrimonio() {
   });
   const supply = (hl.supply && hl.supply.USDC) || 0;
   const borrow = (hl.borrow && hl.borrow.USDC) || 0;
+  const supplyAssets = Object.entries(hl.supply || {})
+    .filter(([a]) => a !== 'USDC')
+    .reduce((acc, [a, q]) => acc + q * (prices[alias[a] || a] || 0), 0);
+  const borrowAssets = Object.entries(hl.borrow || {})
+    .filter(([a]) => a !== 'USDC')
+    .reduce((acc, [a, q]) => acc + q * (prices[alias[a] || a] || 0), 0);
+  const upnl = (PAT.hl_positions || []).reduce((a, x) => a + (x.unrealized_pnl || 0), 0);
   const perps = hl.perps_value || 0;
-  const hlTotal = hlSpotAssets + hlUsdc + supply - borrow + perps;
+  // Cuenta unificada: spot + colateral - prestamo + uPnL. El valor de
+  // perpetuos ya incluye el USDC spot, sumarlo duplicaria.
+  const hlTotal = hlSpotAssets + supplyAssets + hlUsdc + supply - borrow - borrowAssets + upnl;
   const holdingsValue = (PAT.holdings || []).reduce((a, h) => a + (h.value || 0), 0);
   const holdingsCost = (PAT.holdings || []).reduce((a, h) => a + (h.cost || 0), 0);
-  const wallet = Math.max(0, holdingsValue - hlSpotAssets);
+  const wallet = Math.max(0, holdingsValue - hlSpotAssets - supplyAssets);
   const lighterTxt = (document.getElementById('s-total').textContent || '').replace(/[^0-9.\-]/g, '');
   const lighter = parseFloat(lighterTxt) || 0;
-  const total = holdingsValue + hlUsdc + supply - borrow + perps + lighter;
+  const total = holdingsValue + hlUsdc + supply - borrow - borrowAssets + upnl + lighter;
   document.getElementById('p-total').textContent = fmtMoney(total);
   document.getElementById('p-total-sub').textContent =
     'coste activos ' + fmtMoney(holdingsCost) + ' · no realizado ' + fmtMoney(holdingsValue - holdingsCost);
@@ -2750,12 +2758,15 @@ async function renderPatrimonio() {
   document.getElementById('p-hl').textContent = fmtMoney(hlTotal);
   document.getElementById('p-lighter').textContent = fmtMoney(lighter);
   const btcHl = (hl.spot || []).filter(b => (alias[b.coin] || b.coin) === 'BTC')
-    .reduce((a, b) => a + b.total, 0);
+    .reduce((a, b) => a + b.total, 0)
+    + ((hl.supply && (hl.supply.UBTC || hl.supply.BTC)) || 0);
   document.getElementById('p-hl-sub').textContent =
     btcHl > 0 ? ('BTC en HL: ' + btcHl.toFixed(8)) : 'BTC aún no visible en HL';
   document.getElementById('p-hl-detalle').textContent =
     'Colateral BTC: ' + btcHl.toFixed(8) + ' · USDC prestado a la plataforma: ' + fmtMoney(supply) +
-    ' · USDC pedido prestado: ' + fmtMoney(borrow) + ' · Perpetuos: ' + fmtMoney(perps) +
+    ' · USDC pedido prestado: ' + fmtMoney(borrow) +
+    (hl.health_factor ? ' · Salud préstamo: ' + Number(hl.health_factor).toFixed(2) : '') +
+    ' · uPnL cobertura: ' + fmtMoney(upnl) +
     ((PAT.hl_positions || []).length
       ? ' · Posición: ' + PAT.hl_positions.map(x => x.symbol + ' ' + x.side + ' ' + x.size).join(', ')
       : ' · Sin posición de cobertura abierta');
